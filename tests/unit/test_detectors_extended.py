@@ -455,13 +455,17 @@ class TestUvDetector:
     def test_can_handle_true_when_tools_dir_exists(self, tmp_path: Path) -> None:
         tools = tmp_path / "tools"
         tools.mkdir()
-        p_tools, p_python = self._patched(tools, tmp_path / "python")
-        with patch("shutil.which", return_value=None), p_tools, p_python:
+        with (
+            patch("shutil.which", return_value=None),
+            patch("killpy.detectors.uv._uv_candidate_dirs", return_value=(tools,)),
+        ):
             assert UvDetector().can_handle() is True
 
-    def test_can_handle_false(self, tmp_path: Path) -> None:
-        p_tools, p_python = self._patched(tmp_path / "tools", tmp_path / "python")
-        with patch("shutil.which", return_value=None), p_tools, p_python:
+    def test_can_handle_false(self) -> None:
+        with (
+            patch("shutil.which", return_value=None),
+            patch("killpy.detectors.uv._uv_candidate_dirs", return_value=()),
+        ):
             assert UvDetector().can_handle() is False
 
     def test_detects_tool_envs_managed_by_uv(self, tmp_path: Path) -> None:
@@ -509,13 +513,79 @@ class TestUvDetector:
         assert _uv_python_dir() == tmp_path / "custom-python"
 
     def test_xdg_data_home_respected(
-        self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+        self,
+        monkeypatch: pytest.MonkeyPatch,
+        tmp_path: Path,
     ) -> None:
         monkeypatch.delenv("UV_TOOL_DIR", raising=False)
         monkeypatch.delenv("UV_PYTHON_INSTALL_DIR", raising=False)
         monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path))
+        monkeypatch.setattr("killpy.detectors.uv.platform.system", lambda: "Linux")
+        monkeypatch.setattr("killpy.detectors.uv._uv_cli_dir", lambda *a: None)
         assert _uv_tools_dir() == tmp_path / "uv" / "tools"
         assert _uv_python_dir() == tmp_path / "uv" / "python"
+
+    def test_windows_default_uses_appdata(
+        self,
+        monkeypatch: pytest.MonkeyPatch,
+        tmp_path: Path,
+    ) -> None:
+        monkeypatch.delenv("UV_TOOL_DIR", raising=False)
+        monkeypatch.delenv("UV_PYTHON_INSTALL_DIR", raising=False)
+        monkeypatch.setenv("APPDATA", str(tmp_path))
+        monkeypatch.setattr("killpy.detectors.uv.platform.system", lambda: "Windows")
+        monkeypatch.setattr("killpy.detectors.uv._uv_cli_dir", lambda *a: None)
+        assert _uv_tools_dir() == tmp_path / "uv" / "tools"
+        assert _uv_python_dir() == tmp_path / "uv" / "python"
+
+    def test_windows_nested_data_layout(
+        self,
+        monkeypatch: pytest.MonkeyPatch,
+        tmp_path: Path,
+    ) -> None:
+        monkeypatch.delenv("UV_TOOL_DIR", raising=False)
+        monkeypatch.setenv("APPDATA", str(tmp_path))
+        monkeypatch.setattr("killpy.detectors.uv.platform.system", lambda: "Windows")
+        monkeypatch.setattr("killpy.detectors.uv._uv_cli_dir", lambda *a: None)
+        (tmp_path / "uv" / "data" / "tools").mkdir(parents=True)
+        assert _uv_tools_dir() == tmp_path / "uv" / "data" / "tools"
+
+    def test_cli_dir_wins_over_platform_default(
+        self,
+        monkeypatch: pytest.MonkeyPatch,
+        tmp_path: Path,
+    ) -> None:
+        monkeypatch.delenv("UV_TOOL_DIR", raising=False)
+        monkeypatch.setattr(
+            "killpy.detectors.uv._uv_cli_dir",
+            lambda *a: tmp_path / "from-cli",
+        )
+        assert _uv_tools_dir() == tmp_path / "from-cli"
+
+    def test_cli_failure_falls_back(
+        self,
+        monkeypatch: pytest.MonkeyPatch,
+        tmp_path: Path,
+    ) -> None:
+        monkeypatch.delenv("UV_TOOL_DIR", raising=False)
+        monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path))
+        monkeypatch.setattr("killpy.detectors.uv.platform.system", lambda: "Linux")
+
+        def boom(*_args: object, **_kwargs: object) -> None:
+            raise subprocess.CalledProcessError(1, "uv")
+
+        monkeypatch.setattr("killpy.detectors.uv.subprocess.run", boom)
+        assert _uv_tools_dir() == tmp_path / "uv" / "tools"
+
+    def test_can_handle_never_spawns_a_subprocess(self) -> None:
+        def boom(*_args: object, **_kwargs: object) -> None:
+            raise AssertionError("can_handle() must stay subprocess-free")
+
+        with (
+            patch("shutil.which", return_value=None),
+            patch("killpy.detectors.uv.subprocess.run", boom),
+        ):
+            assert UvDetector().can_handle() in (True, False)
 
 
 # ---------------------------------------------------------------------------
