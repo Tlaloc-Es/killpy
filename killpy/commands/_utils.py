@@ -9,6 +9,7 @@ from decimal import Decimal
 import click
 from rich.console import Console
 
+from killpy.detectors import ALL_DETECTORS
 from killpy.models import Environment
 
 # Maps user-facing type names (detector names) to the concrete ``Environment.type``
@@ -30,6 +31,11 @@ _TYPE_ALIASES: dict[str, frozenset[str]] = {
         }
     ),
 }
+
+ENV_TYPE = click.Choice(
+    sorted({detector.name for detector in ALL_DETECTORS} | _TYPE_ALIASES.keys()),
+    case_sensitive=False,
+)
 
 _SIZE_UNITS = {
     "b": 1,

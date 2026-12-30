@@ -46,6 +46,10 @@ killpy --path ~/projects --delete-all --yes   # fully automated, no prompt
 
 Use `list` when you want read-only inspection.
 
+On `list`, `find`, and `delete`, `--type` accepts case-insensitive environment names.
+If any value is unknown (for example, `--type venvs`), killpy lists the valid choices
+and exits with status 2 before scanning.
+
 ```bash
 killpy list                               # list all detected environments
 killpy list --path ~/projects             # scan a specific path

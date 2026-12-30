@@ -11,7 +11,7 @@ from packaging.version import InvalidVersion
 from rich.console import Console
 from rich.table import Table
 
-from killpy.commands._utils import SIZE, filter_envs
+from killpy.commands._utils import ENV_TYPE, SIZE, filter_envs
 from killpy.scanner import Scanner
 
 # ---------------------------------------------------------------------------
@@ -116,6 +116,7 @@ def package_version_match(
 @click.option(
     "--type",
     "types",
+    type=ENV_TYPE,
     multiple=True,
     metavar="TYPE",
     help=(

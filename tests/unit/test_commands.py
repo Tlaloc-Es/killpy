@@ -98,6 +98,44 @@ class TestSizeParamType:
 
 
 # ---------------------------------------------------------------------------
+# --type parsing
+# ---------------------------------------------------------------------------
+
+
+class TestTypeOption:
+    @pytest.mark.parametrize(
+        "args",
+        [["list"], ["find", "requests"], ["delete", "--dry-run", "--type", "venv"]],
+    )
+    def test_rejects_unknown_type_before_scanning(self, args: list[str]) -> None:
+        with patch(f"killpy.commands.{args[0]}.Scanner") as scanner:
+            result = CliRunner().invoke(cli, [*args, "--type", "venvs"])
+
+        assert result.exit_code == 2
+        assert "--type" in result.output
+        assert "venvs" in result.output
+        assert "conda" in result.output
+        scanner.assert_not_called()
+
+    def test_repeated_types_are_normalized_before_scanning(self) -> None:
+        with patch("killpy.commands.list.Scanner") as scanner:
+            scanner.return_value.scan.return_value = [
+                _env(env_type=".venv"),
+                _env(env_type="__pycache__"),
+            ]
+            result = CliRunner().invoke(
+                cli, ["list", "--type", "VENV", "--type", "cache", "--json"]
+            )
+
+        assert result.exit_code == 0
+        scanner.assert_called_once_with(types={"venv", "cache"})
+        assert {env["type"] for env in json.loads(result.output)} == {
+            ".venv",
+            "__pycache__",
+        }
+
+
+# ---------------------------------------------------------------------------
 # killpy list
 # ---------------------------------------------------------------------------
 

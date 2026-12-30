@@ -9,7 +9,7 @@ import click
 from rich.console import Console
 from rich.table import Table
 
-from killpy.commands._utils import SIZE, filter_envs, sort_envs
+from killpy.commands._utils import ENV_TYPE, SIZE, filter_envs, sort_envs
 from killpy.files import format_size
 from killpy.models import Environment
 from killpy.scanner import Scanner
@@ -93,6 +93,7 @@ def _print_table(envs: list, console: Console) -> None:
 @click.option(
     "--type",
     "types",
+    type=ENV_TYPE,
     multiple=True,
     metavar="TYPE",
     help=(

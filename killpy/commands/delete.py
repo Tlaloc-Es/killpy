@@ -9,7 +9,7 @@ import click
 from rich.console import Console
 
 from killpy.cleaner import Cleaner, CleanerError
-from killpy.commands._utils import SIZE, filter_envs, partition_in_use
+from killpy.commands._utils import ENV_TYPE, SIZE, filter_envs, partition_in_use
 from killpy.files import format_size
 from killpy.hints import maybe_star_hint
 from killpy.intelligence.tracker import UsageTracker
@@ -26,6 +26,7 @@ from killpy.scanner import Scanner
 @click.option(
     "--type",
     "types",
+    type=ENV_TYPE,
     multiple=True,
     metavar="TYPE",
     help=(
