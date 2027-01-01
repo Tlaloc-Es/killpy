@@ -27,7 +27,7 @@ ______________________________________________________________________
 1. [Deletion routing: `managed_by`, not `type`](#10-deletion-routing)
 1. [Deletion safety guards](#11-deletion-safety-guards)
 1. [Exception handling by layer](#12-exception-handling-by-layer)
-1. [`subprocess.run` conventions](#13-subprocessrun-conventions)
+1. [Subprocess conventions](#13-subprocess-conventions)
 1. [Logging](#14-logging)
 1. [Path construction and resolution](#15-path-construction-and-resolution)
 1. [Data models, serialization, and validation](#16-data-models)
@@ -357,14 +357,16 @@ ______________________________________________________________________
 
 ## 13. Subprocess conventions
 
-Every captured subprocess call produces text output. Beyond that, two idioms
+Every captured subprocess call produces text output. Read-only probes go
+through the shared `killpy.subprocess_utils.run_with_timeout()` helper, which
+bounds them (see **Timeout** below); the `Cleaner` removals keep
+`subprocess.run(..., capture_output=True, text=True)`. Beyond that, two idioms
 are permitted by context:
 
 **A. Read-only enumeration** where any failure means "nothing to report"
-(`conda env list`, `pipx list --json`, `uv ... dir`, `git log`): use the
-shared `killpy.subprocess_utils.run_with_timeout()` helper with `check=True`
-(a generous module-level timeout for the enumeration calls, 10 s for `git
-log`), and catch the tool's failure modes, returning `[]` / `None`.
+(`conda env list`, `pipx list --json`, `uv ... dir`): use `check=True` with a
+generous module-level timeout, and catch the tool's failure modes, returning
+`[]` / `None`.
 
 ```python
 try:
@@ -390,7 +392,8 @@ except OSError as exc:
 `returncode` explicitly.
 
 ```python
-result = subprocess.run([...], check=False, capture_output=True, text=True, timeout=10)
+# git log (a Cleaner removal uses subprocess.run with the same check=False)
+result = subprocess_utils.run_with_timeout([...], check=False, timeout=10)
 if result.returncode != 0:
     ...  # return None / raise CleanerError
 ```
@@ -401,16 +404,19 @@ the uv probes 15 s, and `conda env list` / `pipx list --json` a generous 60 s.
 Each catches `subprocess.TimeoutExpired`; the enumeration calls log it at
 WARNING, because the user waited and that tool's environments are missing from
 the result. Do **not** call `subprocess.run(..., timeout=...)` directly for a
-bounded read-only probe: on Windows it kills only the launched launcher and
+bounded read-only probe: on Windows it kills only the process it launched and
 its follow-up `communicate()` then blocks until every descendant holding the
-output pipes exits (measured: `timeout=2` returned after 8.06 s when a
-grandchild slept 8 s), and on POSIX it leaves the descendant running. The
-shared helper instead writes stdout/stderr to temporary files (no pipes to
-wait on) and runs the tool in its own session/process group, terminating the
-whole tree on timeout (`os.killpg` on POSIX, `taskkill /T /F` on Windows).
-The helper resolves the executable with `shutil.which()` first, so the tool
-that `can_handle()` found is the one launched (notably Windows `PATHEXT`
-launchers such as `condabin\conda.bat`).
+output pipes exits (`timeout=2` returns after about 8 s when a grandchild
+sleeps 8 s), and on POSIX it leaves the descendant running. The shared helper
+instead writes stdout/stderr to temporary files (no pipes to wait on) and runs
+the tool in its own session/process group, terminating the whole tree
+(`os.killpg` on POSIX, `taskkill /T /F` on Windows) when the timeout expires
+or the wait is interrupted: a tool in its own session no longer receives the
+terminal's Ctrl+C. Output is decoded as `text=True` would, except that
+undecodable bytes are replaced. The helper hands the bare tool name to the
+operating system, as `subprocess.run` does: resolving it with `shutil.which()`
+would make Windows launch `PATHEXT` shims (`.bat`/`.cmd`, including one sitting
+in the scanned folder) whose arguments `cmd.exe` re-parses.
 The `Cleaner` removals use `subprocess.run` with no timeout — see §22: a
 destructive `conda env remove` on a large env must be allowed to finish.
 

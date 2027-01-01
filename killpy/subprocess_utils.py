@@ -10,8 +10,14 @@ This helper closes both holes:
 * stdout/stderr go to temporary files instead of pipes, so there are no
   reader threads waiting for EOF and the call returns as soon as the killed
   process is gone;
-* the tool runs in its own process group/session and a timeout terminates the
-  whole tree (``os.killpg`` on POSIX, ``taskkill /T /F`` on Windows).
+* the tool runs in its own process group/session and the whole tree is
+  terminated (``os.killpg`` on POSIX, ``taskkill /T /F`` on Windows) when the
+  timeout expires or the wait is interrupted, for example by Ctrl+C.
+
+The tool name is handed to the operating system unchanged, exactly as
+``subprocess.run`` does.  Resolving it with ``shutil.which`` first would make
+Windows launch ``.bat``/``.cmd`` shims found through ``PATHEXT`` (including
+one sitting in the scanned folder), whose arguments ``cmd.exe`` re-parses.
 """
 
 from __future__ import annotations
@@ -19,7 +25,6 @@ from __future__ import annotations
 import locale
 import logging
 import os
-import shutil
 import signal
 import subprocess
 import sys
@@ -35,33 +40,57 @@ _KILL_WAIT_SECONDS = 5
 _TASKKILL_TIMEOUT_SECONDS = 10
 
 
-def _read_output(handle: IO[bytes]) -> bytes:
+def _read_output(handle: IO[bytes]) -> str:
+    """Return what the tool wrote to *handle*, decoded as text.
+
+    Same choices as ``subprocess``'s text mode (the locale encoding, or UTF-8
+    in Python's UTF-8 mode, and universal newlines), except that undecodable
+    bytes are replaced instead of raising: one odd path in a tool's listing
+    must not discard the whole listing.
+    """
     handle.seek(0)
-    return handle.read()
+    text = handle.read().decode(locale.getpreferredencoding(False), errors="replace")
+    return text.replace("\r\n", "\n").replace("\r", "\n")
 
 
-def _decode(data: bytes) -> str:
-    return data.decode(locale.getencoding(), errors="replace")
+def _capture_file(tool: str) -> IO[bytes]:
+    """Open a temporary file to receive one output stream of *tool*."""
+    try:
+        return tempfile.TemporaryFile()
+    except OSError as exc:
+        # Callers turn OSError into "nothing to report"; without this line the
+        # tool's environments would vanish from the result with no trace.
+        logger.warning(
+            "Cannot capture the output of %s (no usable temporary file): %s",
+            tool,
+            exc,
+        )
+        raise
 
 
 def _terminate_process_tree(proc: subprocess.Popen[bytes]) -> None:
     """Kill *proc* and every descendant it spawned."""
-    if proc.poll() is not None:
-        return
-
     if sys.platform == "win32":
-        try:
-            subprocess.run(
-                ["taskkill", "/T", "/F", "/PID", str(proc.pid)],
-                check=False,
-                capture_output=True,
-                timeout=_TASKKILL_TIMEOUT_SECONDS,
-            )
-        except (OSError, subprocess.SubprocessError) as exc:
-            logger.debug("taskkill failed for pid %s: %s", proc.pid, exc)
+        # taskkill walks the tree down from the launched process, so it can
+        # only find the descendants while that process is still alive.
+        if proc.poll() is None:
+            try:
+                subprocess.run(
+                    ["taskkill", "/T", "/F", "/PID", str(proc.pid)],
+                    check=False,
+                    capture_output=True,
+                    timeout=_TASKKILL_TIMEOUT_SECONDS,
+                )
+            except (OSError, subprocess.SubprocessError) as exc:
+                logger.debug("taskkill failed for pid %s: %s", proc.pid, exc)
     else:
+        # The tool leads its own process group (start_new_session), and the
+        # group outlives it for as long as a descendant is running: signal
+        # the group even when the tool itself has already exited.
         try:
             os.killpg(proc.pid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass  # nothing is left in the group
         except OSError as exc:
             logger.debug("killpg failed for pid %s: %s", proc.pid, exc)
 
@@ -87,19 +116,13 @@ def run_with_timeout(
     The interface mirrors the ``subprocess.run`` subset used by the read-only
     enumeration calls: on timeout it raises :class:`subprocess.TimeoutExpired`,
     with ``check=True`` a non-zero exit raises
-    :class:`subprocess.CalledProcessError`.
+    :class:`subprocess.CalledProcessError`, and a missing executable raises
+    :class:`FileNotFoundError`.
     """
     args = list(cmd)
-    # Resolve like ``shutil.which`` so the tool found by ``can_handle()`` is
-    # the one launched; on Windows a bare name skips ``PATHEXT`` launchers
-    # such as ``condabin\conda.bat``.
-    resolved = shutil.which(args[0])
-    if resolved is not None:
-        args[0] = resolved
-
     with (
-        tempfile.TemporaryFile() as stdout_file,
-        tempfile.TemporaryFile() as stderr_file,
+        _capture_file(args[0]) as stdout_file,
+        _capture_file(args[0]) as stderr_file,
     ):
         if sys.platform == "win32":
             proc = subprocess.Popen(
@@ -118,14 +141,21 @@ def run_with_timeout(
             returncode = proc.wait(timeout=timeout)
         except subprocess.TimeoutExpired:
             _terminate_process_tree(proc)
-            stdout = _decode(_read_output(stdout_file))
-            stderr = _decode(_read_output(stderr_file))
             raise subprocess.TimeoutExpired(
-                args, timeout, output=stdout, stderr=stderr
+                args,
+                timeout,
+                output=_read_output(stdout_file),
+                stderr=_read_output(stderr_file),
             ) from None
+        except BaseException:
+            # Ctrl+C or any other interruption.  The tool is in its own
+            # session and does not receive the terminal's signal, so it would
+            # keep running after killpy is gone.
+            _terminate_process_tree(proc)
+            raise
 
-        stdout = _decode(_read_output(stdout_file))
-        stderr = _decode(_read_output(stderr_file))
+        stdout = _read_output(stdout_file)
+        stderr = _read_output(stderr_file)
 
     if check and returncode != 0:
         raise subprocess.CalledProcessError(
