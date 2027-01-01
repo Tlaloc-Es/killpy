@@ -88,6 +88,9 @@ class TestSizeParamType:
             "1000",  # no unit
             "5iB",  # missing magnitude prefix
             "٥MB",  # non-ASCII Arabic-Indic digit
+            "1K\u0131B",  # dotless i is not an ASCII "i"
+            "1K\u0130B",  # neither is the dotted capital I
+            "1\u212aB",  # Kelvin sign is not an ASCII "K"
             "-5MB",  # negative
             "",  # empty
             "1,5GB",  # comma decimal

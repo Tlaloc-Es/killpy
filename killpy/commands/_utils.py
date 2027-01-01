@@ -48,7 +48,12 @@ _SIZE_UNITS = {
     "tb": 1 << 40,
     "tib": 1 << 40,
 }
-_SIZE_PATTERN = re.compile(r"([0-9]+(?:\.[0-9]+)?)\s*([kmgt]i?b|b)", re.IGNORECASE)
+# re.ASCII keeps IGNORECASE to ASCII letters. Without it "i" and "k" also match
+# look-alikes (dotless "ı", dotted "İ", the Kelvin sign) whose lower-case form
+# is not a key of _SIZE_UNITS.
+_SIZE_PATTERN = re.compile(
+    r"([0-9]+(?:\.[0-9]+)?)\s*([kmgt]i?b|b)", re.IGNORECASE | re.ASCII
+)
 
 
 class SizeParamType(click.ParamType):
