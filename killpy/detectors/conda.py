@@ -13,6 +13,11 @@ from killpy.models import Environment
 
 logger = logging.getLogger(__name__)
 
+#: Upper bound for ``conda env list``.  Generous on purpose: conda can take
+#: several seconds to start, so this only has to catch a wedged installation
+#: that would otherwise hang the whole scan.
+_CONDA_LIST_TIMEOUT_SECONDS = 60
+
 
 def _looks_like_path(text: str) -> bool:
     """Return True when *text* starts with a filesystem path (not an env name)."""
@@ -61,11 +66,19 @@ class CondaDetector(AbstractDetector):
                 capture_output=True,
                 text=True,
                 check=True,
+                timeout=_CONDA_LIST_TIMEOUT_SECONDS,
             )
         except FileNotFoundError:
             return []
         except subprocess.CalledProcessError as exc:
             logger.debug("conda env list failed: %s", exc)
+            return []
+        except subprocess.TimeoutExpired:
+            logger.warning(
+                "conda env list did not answer within %ss; "
+                "conda environments are not listed",
+                _CONDA_LIST_TIMEOUT_SECONDS,
+            )
             return []
         except OSError as exc:
             logger.debug("OS error running conda: %s", exc)

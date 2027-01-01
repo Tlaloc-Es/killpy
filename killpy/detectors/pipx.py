@@ -16,6 +16,11 @@ from killpy.models import Environment
 
 logger = logging.getLogger(__name__)
 
+#: Upper bound for ``pipx list --json``.  Generous on purpose: pipx inspects
+#: every installed package, so this only has to catch a wedged installation
+#: that would otherwise hang the whole scan.
+_PIPX_LIST_TIMEOUT_SECONDS = 60
+
 
 def _pipx_venvs_root() -> Path:
     """Return the root directory where pipx stores its package venvs.
@@ -90,11 +95,18 @@ class PipxDetector(AbstractDetector):
                 capture_output=True,
                 text=True,
                 check=True,
+                timeout=_PIPX_LIST_TIMEOUT_SECONDS,
             )
         except FileNotFoundError:
             return []
         except subprocess.CalledProcessError as exc:
             logger.debug("pipx list --json failed: %s", exc)
+            return []
+        except subprocess.TimeoutExpired:
+            logger.warning(
+                "pipx list did not answer within %ss; pipx packages are not listed",
+                _PIPX_LIST_TIMEOUT_SECONDS,
+            )
             return []
         except OSError as exc:
             logger.debug("OS error running pipx: %s", exc)

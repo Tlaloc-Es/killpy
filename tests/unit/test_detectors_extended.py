@@ -116,6 +116,23 @@ class TestCondaDetector:
             envs = CondaDetector().detect(tmp_path)
         assert envs == []
 
+    def test_returns_empty_when_conda_hangs(
+        self, tmp_path: Path, caplog: pytest.LogCaptureFixture
+    ) -> None:
+        with patch(
+            "subprocess.run", side_effect=subprocess.TimeoutExpired("conda", 60)
+        ):
+            envs = CondaDetector().detect(tmp_path)
+        assert envs == []
+        # The user waited for the timeout: say why conda envs are missing.
+        assert "conda env list did not answer" in caplog.text
+
+    def test_env_list_is_bounded_by_a_timeout(self, tmp_path: Path) -> None:
+        with patch("subprocess.run") as mock_run:
+            mock_run.return_value = MagicMock(returncode=0, stdout="", stderr="")
+            CondaDetector().detect(tmp_path)
+        assert mock_run.call_args.kwargs["timeout"] > 0
+
     def test_env_managed_by_conda(self, tmp_path: Path) -> None:
         env_path = tmp_path / "myenv"
         env_path.mkdir()
@@ -269,6 +286,23 @@ class TestPipxDetector:
         with patch("subprocess.run", side_effect=OSError("boom")):
             envs = PipxDetector().detect(tmp_path)
         assert envs == []
+
+    def test_returns_empty_when_pipx_hangs(
+        self, tmp_path: Path, caplog: pytest.LogCaptureFixture
+    ) -> None:
+        with patch("subprocess.run", side_effect=subprocess.TimeoutExpired("pipx", 60)):
+            envs = PipxDetector().detect(tmp_path)
+        assert envs == []
+        # The user waited for the timeout: say why pipx packages are missing.
+        assert "pipx list did not answer" in caplog.text
+
+    def test_list_is_bounded_by_a_timeout(self, tmp_path: Path) -> None:
+        with patch("subprocess.run") as mock_run:
+            mock_run.return_value = MagicMock(
+                returncode=0, stdout=self._pipx_json({}), stderr=""
+            )
+            PipxDetector().detect(tmp_path)
+        assert mock_run.call_args.kwargs["timeout"] > 0
 
     def test_returns_empty_on_invalid_json(self, tmp_path: Path) -> None:
         with (

@@ -331,7 +331,7 @@ ______________________________________________________________________
 
 | Context | Pattern |
 |---|---|
-| Detector `detect()`, file/path helpers | Catch the specific expected errors: `(FileNotFoundError, OSError)`, plus `subprocess.CalledProcessError` / `json.JSONDecodeError` when relevant. Log at DEBUG, continue or return `[]`. **Never** `except Exception` here. |
+| Detector `detect()`, file/path helpers | Catch the specific expected errors: `(FileNotFoundError, OSError)`, plus `subprocess.CalledProcessError` / `subprocess.TimeoutExpired` / `json.JSONDecodeError` when relevant. Log at DEBUG, continue or return `[]`; the one exception is a timed-out `conda env list` / `pipx list --json`, logged at WARNING (§13). **Never** `except Exception` here. |
 | Scanner / orchestration | `except Exception as exc:  # noqa: BLE001` — one detector's failure must not abort the scan. Log at WARNING and continue. |
 | Best-effort fire-and-forget (history tracking) | `except Exception:  # noqa: BLE001` then `pass` — a failure here is irrelevant to the user. |
 | Best-effort cleanup loops (`remove_pycache`) | Narrow `except OSError: continue` — the only failure mode is a filesystem error. |
@@ -361,18 +361,22 @@ Every `subprocess.run` call passes `capture_output=True, text=True`. Beyond
 that, two idioms are permitted by context:
 
 **A. Read-only enumeration** where any failure means "nothing to report"
-(`conda env list`, `pipx list --json`): use `check=True` and catch the tool's
-failure modes, returning `[]`.
+(`conda env list`, `pipx list --json`): use `check=True` with a generous
+module-level timeout, and catch the tool's failure modes, returning `[]`.
 
 ```python
 try:
     result = subprocess.run(
         ["conda", "env", "list"], capture_output=True, text=True, check=True,
+        timeout=_CONDA_LIST_TIMEOUT_SECONDS,
     )
 except FileNotFoundError:
     return []
 except subprocess.CalledProcessError as exc:
     logger.debug("conda env list failed: %s", exc)
+    return []
+except subprocess.TimeoutExpired:
+    logger.warning("conda env list did not answer within %ss; ...", ...)
     return []
 except OSError as exc:
     logger.debug("OS error running conda: %s", exc)
@@ -389,11 +393,15 @@ if result.returncode != 0:
     ...  # return None / raise CleanerError
 ```
 
-**Timeout:** `git_analyzer` passes `timeout=10` (a huge repo's `git log` could
-otherwise hang) and catches `subprocess.TimeoutExpired`. The read-only
-enumeration calls and the `Cleaner` removals currently pass no timeout — see
-§22: adding one is a *behavior* change (a destructive `conda env remove` on a
-large env must be allowed to finish), so it is deferred, not silently applied.
+**Timeout:** every read-only call is bounded, so that a wedged tool does not
+hang the scan: `git_analyzer` passes `timeout=10` (a huge repo's `git log`),
+the uv probes 15 s, and `conda env list` / `pipx list --json` a generous 60 s.
+Each catches `subprocess.TimeoutExpired`; the enumeration calls log it at
+WARNING, because the user waited and that tool's environments are missing from
+the result. The bound kills the tool's own process only: a child it spawned is
+not tracked, and on Windows one that keeps the output pipes open can still
+delay the return. The `Cleaner` removals pass no timeout — see §22: a
+destructive `conda env remove` on a large env must be allowed to finish.
 
 ______________________________________________________________________
 
@@ -414,7 +422,7 @@ Level guide:
 |---|---|
 | `DEBUG` | detector skipped, parser edge cases, per-item `OSError`, an inaccessible entry inside a scan |
 | `INFO` | a deletion completed (what/how much) |
-| `WARNING` | a detector raised; a path is inaccessible but the scan continues |
+| `WARNING` | a detector raised; a path is inaccessible but the scan continues; an enumeration call timed out (§13) |
 | `ERROR` | data corruption (invalid JSON in history), an unrecoverable non-fatal path |
 
 ______________________________________________________________________
@@ -586,9 +594,9 @@ resolving them would change observable behavior, a public contract, or carry
 risk out of proportion to the benefit. They are documented so they are not
 "fixed" accidentally without a decision.
 
-1. **No `subprocess` timeout on read-only queries or `Cleaner` removals** (§13).
-   Adding one changes behavior; a destructive `conda env remove` must be allowed
-   to finish. Revisit only with an explicit, generous per-call timeout.
+1. **No `subprocess` timeout on `Cleaner` removals** (§13). A destructive
+   `conda env remove` must be allowed to finish; killing it midway could leave
+   a half-deleted environment. The read-only queries are bounded.
 1. **`Environment.name` is full-path for walk detectors, short for tool
    detectors** (§16). Normalising it would change `list`/JSON output and tests.
 1. **JSON `environment count` key differs** across `stats` (`total_count`) and

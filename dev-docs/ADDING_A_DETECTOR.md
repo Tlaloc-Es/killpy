@@ -78,7 +78,10 @@ Rules (all from the conventions doc):
   **`list`, never a generator** (§5).
 - **Never raise.** Catch the specific expected errors and log at DEBUG
   (`(FileNotFoundError, OSError)`, plus `subprocess.CalledProcessError` /
-  `json.JSONDecodeError` when relevant), returning what you have so far (§12).
+  `subprocess.TimeoutExpired` / `json.JSONDecodeError` when relevant), returning
+  what you have so far (§12).
+- **Bound every external command** with a `timeout`. A timed-out enumeration
+  call is the one failure logged at WARNING instead of DEBUG (§13).
 - **Do not sort** — the Scanner sorts once (§8).
 - Walk with `os.walk(..., topdown=True)` and prune with the shared
   `VCS_PRUNE_DIRS` / `ENV_INTERNAL_DIRS` from `base.py`; never `rglob` (§3, §4).

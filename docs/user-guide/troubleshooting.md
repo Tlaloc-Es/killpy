@@ -17,6 +17,11 @@ conda env list
 
 If that command does not work in your shell, `killpy` will skip Conda detection.
 
+`killpy` also waits at most 60 seconds for it. If `conda env list` takes longer,
+Conda environments are left out of the results and a warning is written to
+stderr. The interactive UI may not show that warning;
+`killpy list --type conda` does.
+
 ## `pipx` packages do not appear
 
 The `pipx` detector depends on:
@@ -26,6 +31,10 @@ pipx list --json
 ```
 
 If `pipx` is unavailable or returns invalid output, the detector is skipped.
+
+The same 60-second limit applies: if `pipx list --json` takes longer, `pipx`
+packages are left out of the results and a warning is written to stderr
+(`killpy list --type pipx` shows it).
 
 ## Deletion fails for tool-managed environments
 
