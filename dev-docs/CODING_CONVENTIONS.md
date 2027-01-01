@@ -562,7 +562,9 @@ ______________________________________________________________________
 ## 21. Automatically enforced rules
 
 `ruff` (config in `.ruff.toml`) enforces, and CI runs, the mechanical rules —
-do not fight them by hand:
+do not fight them by hand. The `lint` job in `.github/workflows/test.yml` runs
+`ruff check killpy tests`, `ruff format --check killpy tests` and
+`mypy killpy` on every push and pull request:
 
 - Line length 88, double quotes, space indent, magic trailing comma.
 - Import sorting (`I`), pyflakes (`F`), pycodestyle (`E`/`W`), naming (`N`),

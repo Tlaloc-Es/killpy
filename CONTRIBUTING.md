@@ -34,9 +34,11 @@ ______________________________________________________________________
    ```bash
    pytest tests/
    ```
-1. **Run the linter / type checker** if available:
+1. **Run the linter, formatter check and type checker** — CI runs the same
+   three commands on every pull request:
    ```bash
-   ruff check killpy
+   ruff check killpy tests
+   ruff format --check killpy tests
    mypy killpy
    ```
 1. **Write a commit message** following [Conventional Commits](https://www.conventionalcommits.org/):

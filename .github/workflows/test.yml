@@ -10,6 +10,28 @@ permissions:
   contents: read
 
 jobs:
+  lint:
+    runs-on: ubuntu-latest
+    name: "Lint (ruff, mypy)"
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v7
+
+      - name: Install dependencies
+        # Python comes from .python-version; ruff and mypy from uv.lock.
+        run: uv sync --all-groups
+
+      - name: Lint
+        run: uv run ruff check killpy tests
+
+      - name: Check formatting
+        run: uv run ruff format --check killpy tests
+
+      - name: Type-check
+        run: uv run mypy killpy
+
   test:
     runs-on: ubuntu-latest
     name: "Tests (Python ${{ matrix.python-version }})"
