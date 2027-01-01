@@ -13,6 +13,7 @@ import logging
 from pathlib import Path
 from unittest.mock import MagicMock
 
+from killpy.cli import _NotifyHandler
 from killpy.detectors.base import AbstractDetector
 from killpy.scanner import Scanner
 from tests.unit.test_cli_multiselect import _make_app
@@ -66,8 +67,10 @@ def test_warning_is_not_swallowed_once_the_app_has_exited(tmp_path: Path) -> Non
         async with app.run_test() as pilot:
             await pilot.pause()
 
+    before = list(logging.getLogger("killpy").handlers)
     asyncio.run(scenario())
     assert logging.getLogger("killpy").propagate is True
     assert not [
-        h for h in logging.getLogger("killpy").handlers if type(h).__name__ == "_Notify"
+        h for h in logging.getLogger("killpy").handlers if isinstance(h, _NotifyHandler)
     ]
+    assert logging.getLogger("killpy").handlers == before
