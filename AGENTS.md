@@ -7,15 +7,20 @@
 Main capabilities:
 
 - Discover local virtual environments (`.venv` and folders containing `pyvenv.cfg`)
-- Discover Conda environments
-- Discover Poetry virtualenvs
-- Discover installed `pipx` packages and uninstall them
-- Remove `__pycache__` directories
+- Discover environments managed by Conda, Poetry, Pipenv, Hatch, pyenv and tox
+- Discover `pipx` packages, `uv` tools and uv-managed Python installs
+- Discover build artifacts (`dist/`, `build/`, `*.egg-info`, `*.dist-info`) and
+  cache directories (`__pycache__`, `.mypy_cache`, `.pytest_cache`, `.ruff_cache`,
+  plus the global pip/uv caches when they sit inside the scan path)
+- Delete what the user selects: Conda environments, `pipx` packages and `uv` tools
+  go through their own CLI (`conda env remove`, `pipx uninstall`,
+  `uv tool uninstall`); everything else is removed from the filesystem
 
 Primary UX:
 
 - Interactive terminal UI (Textual app) for listing and deleting environments
-- CLI command to clean caches (`killpy clean`)
+- Headless subcommands for scripts and CI: `list`, `delete`, `stats`, `doctor`,
+  `find` and `clean` (see "CLI Surface" below)
 
 ## Goal
 
@@ -83,7 +88,7 @@ Package layout (`killpy/`):
   - `pipenv.py` — Pipenv virtualenvs
   - `tox.py` — tox `.tox` directories
   - `uv.py` — uv tool environments (`uv tool install`) and uv-managed Python installs
-  - `artifacts.py` — build artifacts (`dist/`, `build/`, `*.egg-info`)
+  - `artifacts.py` — build artifacts (`dist/`, `build/`, `*.egg-info`, `*.dist-info`)
   - `cache.py` — cache dirs (`__pycache__`, `.mypy_cache`, `.pytest_cache`, …)
 
 ## Runtime Flow (Important for Agents)
@@ -110,17 +115,17 @@ Root command (launches the TUI, or scans-and-deletes with `--delete-all`):
 Subcommands (registered in `__main__.py`):
 
 - `killpy clean [--path DIR]` — remove `__pycache__` directories
-- `killpy list [--path DIR] [--type TYPE]... [--older-than DAYS] [--json|--json-stream] [--quiet/-q]`
-- `killpy delete [--path DIR] [--type TYPE]... [--older-than DAYS] [--dry-run] [--yes/-y] [--force]`
-- `killpy stats [--path DIR] [--json] [--history]`
-- `killpy doctor [--path DIR] [--json] [--all]`
-- `killpy find PACKAGE [--path DIR] [--type TYPE]... [--json]`
+- `killpy list [--path DIR] [--type TYPE]... [--older-than DAYS] [--min-size SIZE] [--sort/-s size|date|name] [--reverse/-r] [--json|--json-stream] [--quiet/-q]`
+- `killpy delete [--path DIR] [--type TYPE]... [--older-than DAYS] [--min-size SIZE] [--dry-run] [--yes/-y] [--force]`
+- `killpy stats [--path DIR] [--min-size SIZE] [--json] [--history]`
+- `killpy doctor [--path DIR] [--min-size SIZE] [--json] [--all]`
+- `killpy find PACKAGE [--path DIR] [--type TYPE]... [--min-size SIZE] [--json]`
 
 See `docs/user-guide/cli.md` for the authoritative, detailed reference.
 
 ## Key Data Shapes
 
-The shared contract is the `Environment` dataclass (`models.py`), not tuples:
+The shared contract is the `Environment` dataclass (`models.py`):
 
 - `path: Path`, `name: str`, `type: str`, `last_modified: datetime`,
   `size_bytes: int`, `managed_by: str | None`, `is_system_critical: bool`
@@ -150,7 +155,7 @@ not the cross-layer contract.
 
 - Syntax validation shortcut:
 
-  - `uv python -m compileall killpy`
+  - `uv run python -m compileall killpy`
 
 - Typical local install/dev workflows:
 
@@ -162,6 +167,6 @@ not the cross-layer contract.
 Good first tasks for coding agents:
 
 - Improve robustness of parsers for external command output (`conda`, `pipx`)
-- Add or improve tests around tuple shape assumptions and path handling
+- Add or improve tests around the `Environment.to_dict()` JSON contract and path handling
 - Keep README examples aligned with CLI options
 - Improve UX messages while preserving compact layout
