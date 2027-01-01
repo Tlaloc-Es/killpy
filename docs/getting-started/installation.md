@@ -35,6 +35,7 @@ uv tool install killpy
 ## Verify the install
 
 ```bash
+killpy --version
 killpy --help
 ```
 

@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 from datetime import datetime, timezone
+from importlib.metadata import PackageNotFoundError
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
@@ -522,6 +523,35 @@ class TestHelpOutput:
         result = runner.invoke(cli, ["stats", "--help"])
         assert result.exit_code == 0
         assert "--json" in result.output
+
+    @pytest.mark.parametrize(
+        "args",
+        [[], ["clean"], ["list"], ["delete"], ["stats"], ["doctor"], ["find"]],
+    )
+    def test_short_help_flag_matches_long_one(self, args: list[str]) -> None:
+        runner = CliRunner()
+        short = runner.invoke(cli, [*args, "-h"])
+        assert short.exit_code == 0
+        assert short.output == runner.invoke(cli, [*args, "--help"]).output
+
+
+class TestVersionOption:
+    def test_prints_version_without_launching_the_tui(self) -> None:
+        with patch("killpy.__main__.TableApp") as app:
+            app.get_app_version.return_value = "9.9.9"
+            result = CliRunner().invoke(cli, ["--version"])
+        assert result.exit_code == 0
+        assert result.output == "killpy 9.9.9\n"
+        app.assert_not_called()
+
+    def test_falls_back_to_dev_when_not_installed(self) -> None:
+        with patch("killpy.cli.version", side_effect=PackageNotFoundError):
+            result = CliRunner().invoke(cli, ["--version"])
+        assert result.exit_code == 0
+        assert result.output == "killpy dev\n"
+
+    def test_version_is_listed_in_help(self) -> None:
+        assert "--version" in CliRunner().invoke(cli, ["--help"]).output
 
 
 # ---------------------------------------------------------------------------

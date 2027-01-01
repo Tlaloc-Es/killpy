@@ -110,7 +110,7 @@ Recent behavior to preserve:
 
 Root command (launches the TUI, or scans-and-deletes with `--delete-all`):
 
-- `killpy [--path DIR] [--exclude/-E PATTERNS] [--delete-all/-D] [--yes/-y] [--force]`
+- `killpy [--path DIR] [--exclude/-E PATTERNS] [--delete-all/-D] [--yes/-y] [--force] [--version]`
 
 Subcommands (registered in `__main__.py`):
 
@@ -121,7 +121,8 @@ Subcommands (registered in `__main__.py`):
 - `killpy doctor [--path DIR] [--min-size SIZE] [--json] [--all]`
 - `killpy find PACKAGE [--path DIR] [--type TYPE]... [--min-size SIZE] [--json]`
 
-See `docs/user-guide/cli.md` for the authoritative, detailed reference.
+Every command accepts `-h`/`--help`. See `docs/user-guide/cli.md` for the
+authoritative, detailed reference.
 
 ## Key Data Shapes
 

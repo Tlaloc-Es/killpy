@@ -26,7 +26,8 @@ Options:
   -y, --yes             Skip confirmation prompt (use with --delete-all)
   --force               With --delete-all: also delete environments
                         currently in use (⚠ system-critical)
-  --help                Show this message and exit.
+  --version             Show the installed killpy version and exit.
+  -h, --help            Show this message and exit.
 ```
 
 Examples:
@@ -38,6 +39,7 @@ killpy --path ~/projects --exclude "legacy"   # TUI, skip paths with "legacy"
 killpy --path ~ --exclude "archive,backups"   # multiple patterns
 killpy --path ~/projects --delete-all         # headless, with confirmation
 killpy --path ~/projects --delete-all --yes   # fully automated, no prompt
+killpy --version                              # print the installed version
 ```
 
 ## `killpy list` — inspect environments
@@ -205,7 +207,7 @@ Options:
   --all             Show all environments grouped by category
                     (HIGH / MEDIUM / LOW). Default shows only the top 5.
   --json            Output as JSON.
-  --help            Show this message and exit.
+  -h, --help        Show this message and exit.
 ```
 
 ![killpy doctor](https://raw.githubusercontent.com/Tlaloc-Es/killpy/master/docs/gifs/doctor.gif)

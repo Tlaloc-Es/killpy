@@ -100,7 +100,21 @@ def _run_delete_all(
     maybe_star_hint(freed, console)
 
 
-@click.group(invoke_without_command=True)
+def _print_version(ctx: click.Context, _param: click.Parameter, value: bool) -> None:
+    """Eager ``--version`` callback: print the version and exit before any scan."""
+    if not value or ctx.resilient_parsing:
+        return
+    # Same source as the TUI banner, including its "dev" fallback for a
+    # checkout that was never installed (click.version_option would raise).
+    click.echo(f"killpy {TableApp.get_app_version()}")
+    ctx.exit()
+
+
+@click.group(
+    invoke_without_command=True,
+    # Inherited by every subcommand, so `killpy list -h` works too.
+    context_settings={"help_option_names": ["-h", "--help"]},
+)
 @click.option(
     "--path",
     default=Path.cwd,
@@ -136,6 +150,14 @@ def _run_delete_all(
         "With --delete-all: also delete environments currently in use "
         "(flagged system-critical)."
     ),
+)
+@click.option(
+    "--version",
+    is_flag=True,
+    is_eager=True,
+    expose_value=False,
+    callback=_print_version,
+    help="Show the installed killpy version and exit.",
 )
 @click.pass_context
 def cli(ctx, path: Path, exclude: str, delete_all: bool, yes: bool, force: bool):
