@@ -35,7 +35,7 @@ def _warning_detector() -> MagicMock:
 
 
 def test_detector_warning_is_notified_and_not_written_raw(tmp_path: Path) -> None:
-    """The WARNING reaches ``App.notify`` and the pre-existing stderr handler."""
+    """The WARNING reaches ``App.notify`` and not the pre-existing stderr handler."""
 
     async def scenario() -> tuple[list[str], str]:
         raw = io.StringIO()
@@ -57,6 +57,28 @@ def test_detector_warning_is_notified_and_not_written_raw(tmp_path: Path) -> Non
     messages, raw = asyncio.run(scenario())
     assert any(_MESSAGE in m for m in messages)
     assert raw == ""
+
+
+def test_brackets_in_a_warning_are_shown_literally(tmp_path: Path) -> None:
+    """Paths and error text are not markup: ``proj [v2]`` must stay readable."""
+    message = "Path no longer exists: /home/u/proj [v2]/[/b]/.venv"
+
+    async def scenario() -> list[str]:
+        app, _cleaner = _make_app(tmp_path)
+        async with app.run_test(notifications=True) as pilot:
+            await pilot.pause()
+            await app.workers.wait_for_complete()
+            logging.getLogger("killpy.cleaner").warning(message)
+            for _ in range(40):
+                await pilot.pause(0.05)
+                toasts = list(app.screen.query("Toast"))
+                if toasts:
+                    return [toast.render().plain for toast in toasts]
+            return []
+
+    shown = asyncio.run(scenario())
+    assert len(shown) == 1
+    assert message in shown[0]
 
 
 def test_warning_is_not_swallowed_once_the_app_has_exited(tmp_path: Path) -> None:
