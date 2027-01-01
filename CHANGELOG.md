@@ -1,3 +1,19 @@
+## 1.4.0 (2027-01-01)
+
+### Feat
+
+- declare Python 3.14 support
+- require Python 3.11 or newer
+- add --version and -h to the CLI
+
+### Fix
+
+- **detectors**: stop a wedged conda or pipx from hanging the scan
+
+### Refactor
+
+- target Python 3.11 in ruff and use datetime.UTC
+
 ## 1.3.3 (2027-01-01)
 
 ### Fix
