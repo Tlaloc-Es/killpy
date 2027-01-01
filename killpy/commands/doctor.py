@@ -50,8 +50,7 @@ _ENV_TYPES: set[str] = {
     type=SIZE,
     default=None,
     help=(
-        "Only analyse environments at least this large "
-        "(for example, 500MB or 1.5GiB)."
+        "Only analyse environments at least this large (for example, 500MB or 1.5GiB)."
     ),
 )
 @click.option(
