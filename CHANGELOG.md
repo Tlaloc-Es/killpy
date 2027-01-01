@@ -1,3 +1,10 @@
+## 1.4.3 (2027-01-01)
+
+### Fix
+
+- harden the process-tree timeout helper
+- Verify the conda/pipx scan timeout on Windows and terminate the whole process tree
+
 ## 1.4.2 (2027-01-01)
 
 ### Fix
