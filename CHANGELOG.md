@@ -1,3 +1,10 @@
+## 1.4.2 (2027-01-01)
+
+### Fix
+
+- **tui**: show warning text literally in notifications
+- **tui**: show scan warnings as notifications instead of raw log output
+
 ## 1.4.1 (2027-01-01)
 
 ### Fix
