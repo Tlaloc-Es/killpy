@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import logging
 import subprocess
 import sys
 from datetime import datetime
@@ -74,6 +75,31 @@ def _shorten_path_for_table(path_value, max_parts: int = 2) -> str:
         return path_text
 
     return ".../" + "/".join(parts[-max_parts:])
+
+
+_WARNING_TIMEOUT_SECONDS = 15.0
+
+
+class _NotifyHandler(logging.Handler):
+    """Forward WARNING+ log records to Textual notifications.
+
+    Scan records are emitted from worker threads; ``App.notify`` is thread-safe.
+    """
+
+    def __init__(self, app: App) -> None:
+        super().__init__(level=logging.WARNING)
+        self._app = app
+
+    def emit(self, record: logging.LogRecord) -> None:
+        try:
+            self._app.notify(
+                record.getMessage(),
+                title="killpy scan",
+                severity="error" if record.levelno >= logging.ERROR else "warning",
+                timeout=_WARNING_TIMEOUT_SECONDS,
+            )
+        except Exception:  # noqa: BLE001
+            self.handleError(record)
 
 
 class EnvStatus(Enum):
@@ -311,6 +337,20 @@ class TableApp(App):
 
     async def on_mount(self) -> None:
         self.title = """killpy"""
+        # While Textual owns the terminal, a stderr handler installed earlier
+        # (logging.basicConfig) would write records raw over the screen: show
+        # them as notifications instead and keep them off the root handlers.
+        self._log_logger = logging.getLogger("killpy")
+        self._log_handler = _NotifyHandler(self)
+        self._log_propagate = self._log_logger.propagate
+        self._log_logger.propagate = False
+        self._log_logger.addHandler(self._log_handler)
+
+    def on_unmount(self) -> None:
+        logger = getattr(self, "_log_logger", None)
+        if logger is not None:
+            logger.removeHandler(self._log_handler)
+            logger.propagate = self._log_propagate
 
     async def on_ready(self) -> None:
         self.run_worker(self.load_initial_data(), exclusive=True)
