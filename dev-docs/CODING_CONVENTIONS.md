@@ -58,7 +58,7 @@ import os
 - The docstring is mandatory and describes what the module *is*.
 - `from __future__ import annotations` is mandatory in every module that has any
   annotations. It keeps annotations lazy so `X | None` / `list[X]` never cost
-  anything at runtime and stay valid on the 3.10 floor.
+  anything at runtime and stay valid on the 3.11 floor.
 - Empty package markers (`killpy/__init__.py`, `killpy/commands/__init__.py`) are
   intentionally 0 bytes and carry neither.
 

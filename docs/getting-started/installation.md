@@ -1,13 +1,13 @@
 ---
 title: Install killpy — pip, pipx, uv, or run it without installing
-description: How to install killpy with pip, pipx, or uv on Python 3.10+, verify the install, and set up a local development environment from source.
+description: How to install killpy with pip, pipx, or uv on Python 3.11+, verify the install, and set up a local development environment from source.
 ---
 
 # Installation
 
 ## Requirements
 
-- Python 3.10 or newer
+- Python 3.11 or newer
 - Optional external tools if you want those integrations detected or removed:
   - `conda`
   - `pipx`

@@ -28,7 +28,7 @@ Help users reclaim disk space safely by surfacing Python environments with size 
 
 ## Tech Stack
 
-- Python `>=3.10` (CI/classifiers cover 3.10–3.13; ruff targets `py310`)
+- Python `>=3.11` (classifiers cover 3.11–3.13; ruff targets `py310`)
 - `click` for CLI command routing
 - `textual` for interactive terminal UI
 - `rich` as a dependency used by Textual ecosystem and terminal rendering
