@@ -66,6 +66,8 @@ Package layout (`killpy/`):
 - `scanner.py` — `Scanner`: orchestrates detectors, deduplicates results
 - `cleaner.py` — `Cleaner`: deletion via `shutil.rmtree`, `conda env remove`,
   `pipx uninstall`, or `uv tool uninstall` (routed by `Environment.managed_by`)
+- `subprocess_utils.py` — `run_with_timeout`: bounded runner for the read-only
+  tool probes (conda, pipx, uv, git) that kills the tool's whole process tree
 - `commands/clean.py` — `killpy clean` subcommand
 - `commands/delete.py` — `killpy delete` subcommand
 - `commands/list.py` — `killpy list` subcommand
