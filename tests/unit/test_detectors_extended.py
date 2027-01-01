@@ -55,7 +55,7 @@ class TestCondaDetector:
         )
         with (
             patch("shutil.which", return_value="/usr/bin/conda"),
-            patch("subprocess.run") as mock_run,
+            patch("killpy.subprocess_utils.run_with_timeout") as mock_run,
         ):
             mock_run.return_value = MagicMock(returncode=0, stdout=output, stderr="")
             envs = CondaDetector().detect(tmp_path)
@@ -73,7 +73,7 @@ class TestCondaDetector:
         )
         with (
             patch("shutil.which", return_value="/usr/bin/conda"),
-            patch("subprocess.run") as mock_run,
+            patch("killpy.subprocess_utils.run_with_timeout") as mock_run,
         ):
             mock_run.return_value = MagicMock(returncode=0, stdout=output, stderr="")
             envs = CondaDetector().detect(tmp_path)
@@ -83,7 +83,7 @@ class TestCondaDetector:
         output = self._conda_output(["# comment", "", "  "])
         with (
             patch("shutil.which", return_value="/usr/bin/conda"),
-            patch("subprocess.run") as mock_run,
+            patch("killpy.subprocess_utils.run_with_timeout") as mock_run,
         ):
             mock_run.return_value = MagicMock(returncode=0, stdout=output, stderr="")
             envs = CondaDetector().detect(tmp_path)
@@ -93,26 +93,31 @@ class TestCondaDetector:
         output = self._conda_output(["onefieldonly"])
         with (
             patch("shutil.which", return_value="/usr/bin/conda"),
-            patch("subprocess.run") as mock_run,
+            patch("killpy.subprocess_utils.run_with_timeout") as mock_run,
         ):
             mock_run.return_value = MagicMock(returncode=0, stdout=output, stderr="")
             envs = CondaDetector().detect(tmp_path)
         assert envs == []
 
     def test_returns_empty_on_file_not_found(self, tmp_path: Path) -> None:
-        with patch("subprocess.run", side_effect=FileNotFoundError):
+        with patch(
+            "killpy.subprocess_utils.run_with_timeout", side_effect=FileNotFoundError
+        ):
             envs = CondaDetector().detect(tmp_path)
         assert envs == []
 
     def test_returns_empty_on_called_process_error(self, tmp_path: Path) -> None:
         with patch(
-            "subprocess.run", side_effect=subprocess.CalledProcessError(1, "conda")
+            "killpy.subprocess_utils.run_with_timeout",
+            side_effect=subprocess.CalledProcessError(1, "conda"),
         ):
             envs = CondaDetector().detect(tmp_path)
         assert envs == []
 
     def test_returns_empty_on_os_error(self, tmp_path: Path) -> None:
-        with patch("subprocess.run", side_effect=OSError("boom")):
+        with patch(
+            "killpy.subprocess_utils.run_with_timeout", side_effect=OSError("boom")
+        ):
             envs = CondaDetector().detect(tmp_path)
         assert envs == []
 
@@ -120,7 +125,8 @@ class TestCondaDetector:
         self, tmp_path: Path, caplog: pytest.LogCaptureFixture
     ) -> None:
         with patch(
-            "subprocess.run", side_effect=subprocess.TimeoutExpired("conda", 60)
+            "killpy.subprocess_utils.run_with_timeout",
+            side_effect=subprocess.TimeoutExpired("conda", 60),
         ):
             envs = CondaDetector().detect(tmp_path)
         assert envs == []
@@ -128,7 +134,7 @@ class TestCondaDetector:
         assert "conda env list did not answer" in caplog.text
 
     def test_env_list_is_bounded_by_a_timeout(self, tmp_path: Path) -> None:
-        with patch("subprocess.run") as mock_run:
+        with patch("killpy.subprocess_utils.run_with_timeout") as mock_run:
             mock_run.return_value = MagicMock(returncode=0, stdout="", stderr="")
             CondaDetector().detect(tmp_path)
         assert mock_run.call_args.kwargs["timeout"] > 0
@@ -139,7 +145,7 @@ class TestCondaDetector:
         output = self._conda_output([f"myenv  {env_path}"])
         with (
             patch("shutil.which", return_value="/usr/bin/conda"),
-            patch("subprocess.run") as mock_run,
+            patch("killpy.subprocess_utils.run_with_timeout") as mock_run,
         ):
             mock_run.return_value = MagicMock(returncode=0, stdout=output, stderr="")
             envs = CondaDetector().detect(tmp_path)
@@ -154,7 +160,7 @@ class TestCondaDetector:
         output = self._conda_output([f"myenv                 {env_path}"])
         with (
             patch("shutil.which", return_value="/usr/bin/conda"),
-            patch("subprocess.run") as mock_run,
+            patch("killpy.subprocess_utils.run_with_timeout") as mock_run,
         ):
             mock_run.return_value = MagicMock(returncode=0, stdout=output, stderr="")
             envs = CondaDetector().detect(tmp_path)
@@ -169,7 +175,7 @@ class TestCondaDetector:
         output = self._conda_output([f"                      {env_path}"])
         with (
             patch("shutil.which", return_value="/usr/bin/conda"),
-            patch("subprocess.run") as mock_run,
+            patch("killpy.subprocess_utils.run_with_timeout") as mock_run,
         ):
             mock_run.return_value = MagicMock(returncode=0, stdout=output, stderr="")
             envs = CondaDetector().detect(tmp_path)
@@ -182,7 +188,7 @@ class TestCondaDetector:
         output = self._conda_output([f"                   *  {env_path}"])
         with (
             patch("shutil.which", return_value="/usr/bin/conda"),
-            patch("subprocess.run") as mock_run,
+            patch("killpy.subprocess_utils.run_with_timeout") as mock_run,
         ):
             mock_run.return_value = MagicMock(returncode=0, stdout=output, stderr="")
             envs = CondaDetector().detect(tmp_path)
@@ -261,7 +267,7 @@ class TestPipxDetector:
         payload = self._pipx_json({"black": {}})
         with (
             patch("shutil.which", return_value="/usr/bin/pipx"),
-            patch("subprocess.run") as mock_run,
+            patch("killpy.subprocess_utils.run_with_timeout") as mock_run,
             patch("killpy.detectors.pipx._pipx_venvs_root", return_value=tmp_path),
         ):
             mock_run.return_value = MagicMock(returncode=0, stdout=payload, stderr="")
@@ -271,33 +277,41 @@ class TestPipxDetector:
         assert envs[0].managed_by == "pipx"
 
     def test_returns_empty_on_file_not_found(self, tmp_path: Path) -> None:
-        with patch("subprocess.run", side_effect=FileNotFoundError):
+        with patch(
+            "killpy.subprocess_utils.run_with_timeout", side_effect=FileNotFoundError
+        ):
             envs = PipxDetector().detect(tmp_path)
         assert envs == []
 
     def test_returns_empty_on_called_process_error(self, tmp_path: Path) -> None:
         with patch(
-            "subprocess.run", side_effect=subprocess.CalledProcessError(1, "pipx")
+            "killpy.subprocess_utils.run_with_timeout",
+            side_effect=subprocess.CalledProcessError(1, "pipx"),
         ):
             envs = PipxDetector().detect(tmp_path)
         assert envs == []
 
     def test_returns_empty_on_os_error(self, tmp_path: Path) -> None:
-        with patch("subprocess.run", side_effect=OSError("boom")):
+        with patch(
+            "killpy.subprocess_utils.run_with_timeout", side_effect=OSError("boom")
+        ):
             envs = PipxDetector().detect(tmp_path)
         assert envs == []
 
     def test_returns_empty_when_pipx_hangs(
         self, tmp_path: Path, caplog: pytest.LogCaptureFixture
     ) -> None:
-        with patch("subprocess.run", side_effect=subprocess.TimeoutExpired("pipx", 60)):
+        with patch(
+            "killpy.subprocess_utils.run_with_timeout",
+            side_effect=subprocess.TimeoutExpired("pipx", 60),
+        ):
             envs = PipxDetector().detect(tmp_path)
         assert envs == []
         # The user waited for the timeout: say why pipx packages are missing.
         assert "pipx list did not answer" in caplog.text
 
     def test_list_is_bounded_by_a_timeout(self, tmp_path: Path) -> None:
-        with patch("subprocess.run") as mock_run:
+        with patch("killpy.subprocess_utils.run_with_timeout") as mock_run:
             mock_run.return_value = MagicMock(
                 returncode=0, stdout=self._pipx_json({}), stderr=""
             )
@@ -307,7 +321,7 @@ class TestPipxDetector:
     def test_returns_empty_on_invalid_json(self, tmp_path: Path) -> None:
         with (
             patch("shutil.which", return_value="/usr/bin/pipx"),
-            patch("subprocess.run") as mock_run,
+            patch("killpy.subprocess_utils.run_with_timeout") as mock_run,
         ):
             mock_run.return_value = MagicMock(
                 returncode=0, stdout="not-json", stderr=""
@@ -319,7 +333,7 @@ class TestPipxDetector:
         payload = self._pipx_json({"nonexistent": {}})
         with (
             patch("shutil.which", return_value="/usr/bin/pipx"),
-            patch("subprocess.run") as mock_run,
+            patch("killpy.subprocess_utils.run_with_timeout") as mock_run,
             patch("killpy.detectors.pipx._pipx_venvs_root", return_value=tmp_path),
         ):
             mock_run.return_value = MagicMock(returncode=0, stdout=payload, stderr="")
@@ -608,7 +622,7 @@ class TestUvDetector:
         def boom(*_args: object, **_kwargs: object) -> None:
             raise subprocess.CalledProcessError(1, "uv")
 
-        monkeypatch.setattr("killpy.detectors.uv.subprocess.run", boom)
+        monkeypatch.setattr("killpy.subprocess_utils.run_with_timeout", boom)
         assert _uv_tools_dir() == tmp_path / "uv" / "tools"
 
     def test_can_handle_never_spawns_a_subprocess(self) -> None:
@@ -617,7 +631,7 @@ class TestUvDetector:
 
         with (
             patch("shutil.which", return_value=None),
-            patch("killpy.detectors.uv.subprocess.run", boom),
+            patch("killpy.subprocess_utils.run_with_timeout", boom),
         ):
             assert UvDetector().can_handle() in (True, False)
 
@@ -1097,7 +1111,7 @@ class TestPipxDetectorFallback:
         missing_root = tmp_path / "nope"
         with (
             patch("shutil.which", return_value="/usr/bin/pipx"),
-            patch("subprocess.run") as mock_run,
+            patch("killpy.subprocess_utils.run_with_timeout") as mock_run,
             patch("killpy.detectors.pipx._pipx_venvs_root", return_value=missing_root),
         ):
             mock_run.return_value = MagicMock(returncode=0, stdout=payload, stderr="")
@@ -1114,7 +1128,7 @@ class TestPipxDetectorFallback:
         missing_root = tmp_path / "nope"
         with (
             patch("shutil.which", return_value="/usr/bin/pipx"),
-            patch("subprocess.run") as mock_run,
+            patch("killpy.subprocess_utils.run_with_timeout") as mock_run,
             patch("killpy.detectors.pipx._pipx_venvs_root", return_value=missing_root),
         ):
             mock_run.return_value = MagicMock(returncode=0, stdout=payload, stderr="")
@@ -1135,7 +1149,7 @@ class TestPipxDetectorFallback:
         missing_root = tmp_path / "nope"
         with (
             patch("shutil.which", return_value="/usr/bin/pipx"),
-            patch("subprocess.run") as mock_run,
+            patch("killpy.subprocess_utils.run_with_timeout") as mock_run,
             patch("killpy.detectors.pipx._pipx_venvs_root", return_value=missing_root),
         ):
             mock_run.return_value = MagicMock(returncode=0, stdout=payload, stderr="")

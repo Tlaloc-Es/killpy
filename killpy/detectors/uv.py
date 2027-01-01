@@ -9,6 +9,7 @@ import subprocess
 from datetime import UTC, datetime
 from pathlib import Path
 
+from killpy import subprocess_utils
 from killpy.detectors.base import AbstractDetector
 from killpy.files import get_total_size
 from killpy.models import Environment
@@ -41,10 +42,8 @@ def _uv_data_dirs() -> tuple[Path, ...]:
 def _uv_cli_dir(*args: str) -> Path | None:
     """Ask uv itself where one of its directories lives, or ``None``."""
     try:
-        result = subprocess.run(
+        result = subprocess_utils.run_with_timeout(
             ["uv", *args],
-            capture_output=True,
-            text=True,
             timeout=_UV_CLI_TIMEOUT_SECONDS,
             check=True,
         )
