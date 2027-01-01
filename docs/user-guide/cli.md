@@ -212,9 +212,10 @@ Options:
 
 ![killpy doctor](https://raw.githubusercontent.com/Tlaloc-Es/killpy/master/docs/gifs/doctor.gif)
 
-`--min-size` accepts case-insensitive binary size units (`B`, `KB`, `MB`, `GB`,
-or `TB`) and decimal values such as `1.5GB`. Invalid values fail with a usage
-error. The option is also available on `list`, `find`, `delete`, and `stats`.
+`--min-size` accepts ASCII digits, decimal values such as `1.5GB`, and
+case-insensitive binary size units (`B`, `KB`/`KiB`, `MB`/`MiB`, `GB`/`GiB`, or
+`TB`/`TiB`). Invalid values fail with a usage error. The option is also
+available on `list`, `find`, `delete`, and `stats`.
 
 `doctor` analyses every detected virtual environment in two phases.
 

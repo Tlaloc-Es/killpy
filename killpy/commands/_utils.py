@@ -40,11 +40,15 @@ ENV_TYPE = click.Choice(
 _SIZE_UNITS = {
     "b": 1,
     "kb": 1 << 10,
+    "kib": 1 << 10,
     "mb": 1 << 20,
+    "mib": 1 << 20,
     "gb": 1 << 30,
+    "gib": 1 << 30,
     "tb": 1 << 40,
+    "tib": 1 << 40,
 }
-_SIZE_PATTERN = re.compile(r"(\d+(?:\.\d+)?)\s*([kmgt]?b)", re.IGNORECASE)
+_SIZE_PATTERN = re.compile(r"([0-9]+(?:\.[0-9]+)?)\s*([kmgt]i?b|b)", re.IGNORECASE)
 
 
 class SizeParamType(click.ParamType):

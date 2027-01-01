@@ -71,17 +71,24 @@ class TestSizeParamType:
     def test_parses_every_supported_unit(self) -> None:
         assert SIZE.convert("512B", None, None) == 512
         assert SIZE.convert("2KB", None, None) == 2 << 10
+        assert SIZE.convert("2KiB", None, None) == 2 << 10
+        assert SIZE.convert("4MiB", None, None) == 4 << 20
         assert SIZE.convert("1.5GB", None, None) == int(1.5 * (1 << 30))
+        assert SIZE.convert("1.5GiB", None, None) == int(1.5 * (1 << 30))
         assert SIZE.convert("1TB", None, None) == 1 << 40
+        assert SIZE.convert("1TiB", None, None) == 1 << 40
 
     def test_is_case_and_whitespace_insensitive(self) -> None:
         assert SIZE.convert(" 4 mb ", None, None) == 4 << 20
+        assert SIZE.convert(" 4 mib ", None, None) == 4 << 20
 
     @pytest.mark.parametrize(
         "value",
         [
             "lots",  # not a number at all
             "1000",  # no unit
+            "5iB",  # missing magnitude prefix
+            "٥MB",  # non-ASCII Arabic-Indic digit
             "-5MB",  # negative
             "",  # empty
             "1,5GB",  # comma decimal
