@@ -1,3 +1,10 @@
+## 1.4.1 (2027-01-01)
+
+### Fix
+
+- **cli**: reject non-ASCII look-alike unit letters in --min-size
+- **cli**: accept IEC units, ASCII digits, and align --min-size options
+
 ## 1.4.0 (2027-01-01)
 
 ### Feat
