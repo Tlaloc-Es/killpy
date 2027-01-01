@@ -1,12 +1,10 @@
-______________________________________________________________________
-
+---
 name: Task
 about: Use this template to track general tasks, such as improving documentation or minor adjustments
 title: "[TASK]"
 labels: task
 assignees: Tlaloc-Es
-
-______________________________________________________________________
+---
 
 **Task description**
 Provide a detailed description of the task to be completed. Be clear and concise about the objective.

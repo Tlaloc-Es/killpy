@@ -1,12 +1,10 @@
-______________________________________________________________________
-
+---
 name: Bug report
 about: Create a report to help us improve
 title: "[BUG]"
 labels: bug
 assignees: Tlaloc-Es
-
-______________________________________________________________________
+---
 
 **Issue description**
 Describe the issue you are experiencing in detail.
