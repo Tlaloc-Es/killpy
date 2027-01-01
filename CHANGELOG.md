@@ -1,3 +1,9 @@
+## 1.3.3 (2027-01-01)
+
+### Fix
+
+- validate --type before scanning in list, find and delete
+
 ## 1.3.2 (2027-01-01)
 
 ### Fix
