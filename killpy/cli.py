@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import inspect
 import logging
 import subprocess
 import sys
@@ -12,10 +13,12 @@ from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
 from typing import Any, TypedDict
 
+from rich.markup import escape
 from rich.text import Text
 from textual.app import App, ComposeResult
 from textual.binding import Binding
 from textual.coordinate import Coordinate
+from textual.notifications import SeverityLevel
 from textual.widgets import (
     DataTable,
     Footer,
@@ -78,12 +81,17 @@ def _shorten_path_for_table(path_value, max_parts: int = 2) -> str:
 
 
 _WARNING_TIMEOUT_SECONDS = 15.0
+#: ``App.notify`` renders its message as markup unless told otherwise, and the
+#: switch to turn that off only exists from Textual 3.1.
+_NOTIFY_HAS_MARKUP_SWITCH = "markup" in inspect.signature(App.notify).parameters
 
 
 class _NotifyHandler(logging.Handler):
     """Forward WARNING+ log records to Textual notifications.
 
     Scan records are emitted from worker threads; ``App.notify`` is thread-safe.
+    The message is shown literally: it carries paths and error text, so a
+    directory called ``proj [v2]`` must not be read as markup.
     """
 
     def __init__(self, app: App) -> None:
@@ -92,12 +100,25 @@ class _NotifyHandler(logging.Handler):
 
     def emit(self, record: logging.LogRecord) -> None:
         try:
-            self._app.notify(
-                record.getMessage(),
-                title="killpy scan",
-                severity="error" if record.levelno >= logging.ERROR else "warning",
-                timeout=_WARNING_TIMEOUT_SECONDS,
+            message = record.getMessage()
+            severity: SeverityLevel = (
+                "error" if record.levelno >= logging.ERROR else "warning"
             )
+            if _NOTIFY_HAS_MARKUP_SWITCH:
+                self._app.notify(
+                    message,
+                    title="killpy",
+                    severity=severity,
+                    timeout=_WARNING_TIMEOUT_SECONDS,
+                    markup=False,
+                )
+            else:
+                self._app.notify(
+                    escape(message),
+                    title="killpy",
+                    severity=severity,
+                    timeout=_WARNING_TIMEOUT_SECONDS,
+                )
         except Exception:  # noqa: BLE001
             self.handleError(record)
 
