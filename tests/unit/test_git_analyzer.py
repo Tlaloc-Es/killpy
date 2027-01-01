@@ -39,7 +39,7 @@ class TestIsGitRepo:
 class TestGetLastCommit:
     def test_parses_unix_timestamp(self, tmp_path: Path) -> None:
         (tmp_path / ".git").mkdir()
-        with patch("subprocess.run") as mock_run:
+        with patch("killpy.subprocess_utils.run_with_timeout") as mock_run:
             mock_run.return_value = MagicMock(returncode=0, stdout="1700000000\n")
             result = GitAnalyzer.get_last_commit(tmp_path)
         assert isinstance(result, datetime)
@@ -48,7 +48,7 @@ class TestGetLastCommit:
 
     def test_returns_none_on_non_zero_exit(self, tmp_path: Path) -> None:
         (tmp_path / ".git").mkdir()
-        with patch("subprocess.run") as mock_run:
+        with patch("killpy.subprocess_utils.run_with_timeout") as mock_run:
             # Valid stdout, so only the non-zero exit code can drive the None.
             mock_run.return_value = MagicMock(returncode=1, stdout="1700000000\n")
             result = GitAnalyzer.get_last_commit(tmp_path)
@@ -56,13 +56,15 @@ class TestGetLastCommit:
 
     def test_returns_none_on_exception(self, tmp_path: Path) -> None:
         (tmp_path / ".git").mkdir()
-        with patch("subprocess.run", side_effect=FileNotFoundError):
+        with patch(
+            "killpy.subprocess_utils.run_with_timeout", side_effect=FileNotFoundError
+        ):
             result = GitAnalyzer.get_last_commit(tmp_path)
         assert result is None
 
     def test_returns_none_on_invalid_output(self, tmp_path: Path) -> None:
         (tmp_path / ".git").mkdir()
-        with patch("subprocess.run") as mock_run:
+        with patch("killpy.subprocess_utils.run_with_timeout") as mock_run:
             mock_run.return_value = MagicMock(returncode=0, stdout="not-a-timestamp\n")
             result = GitAnalyzer.get_last_commit(tmp_path)
         assert result is None

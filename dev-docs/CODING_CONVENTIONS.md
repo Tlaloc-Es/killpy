@@ -355,19 +355,21 @@ except Exception as exc:  # noqa: BLE001
 
 ______________________________________________________________________
 
-## 13. `subprocess.run` conventions
+## 13. Subprocess conventions
 
-Every `subprocess.run` call passes `capture_output=True, text=True`. Beyond
-that, two idioms are permitted by context:
+Every captured subprocess call produces text output. Beyond that, two idioms
+are permitted by context:
 
 **A. Read-only enumeration** where any failure means "nothing to report"
-(`conda env list`, `pipx list --json`): use `check=True` with a generous
-module-level timeout, and catch the tool's failure modes, returning `[]`.
+(`conda env list`, `pipx list --json`, `uv ... dir`, `git log`): use the
+shared `killpy.subprocess_utils.run_with_timeout()` helper with `check=True`
+(a generous module-level timeout for the enumeration calls, 10 s for `git
+log`), and catch the tool's failure modes, returning `[]` / `None`.
 
 ```python
 try:
-    result = subprocess.run(
-        ["conda", "env", "list"], capture_output=True, text=True, check=True,
+    result = subprocess_utils.run_with_timeout(
+        ["conda", "env", "list"], check=True,
         timeout=_CONDA_LIST_TIMEOUT_SECONDS,
     )
 except FileNotFoundError:
@@ -398,9 +400,18 @@ hang the scan: `git_analyzer` passes `timeout=10` (a huge repo's `git log`),
 the uv probes 15 s, and `conda env list` / `pipx list --json` a generous 60 s.
 Each catches `subprocess.TimeoutExpired`; the enumeration calls log it at
 WARNING, because the user waited and that tool's environments are missing from
-the result. The bound kills the tool's own process only: a child it spawned is
-not tracked, and on Windows one that keeps the output pipes open can still
-delay the return. The `Cleaner` removals pass no timeout — see §22: a
+the result. Do **not** call `subprocess.run(..., timeout=...)` directly for a
+bounded read-only probe: on Windows it kills only the launched launcher and
+its follow-up `communicate()` then blocks until every descendant holding the
+output pipes exits (measured: `timeout=2` returned after 8.06 s when a
+grandchild slept 8 s), and on POSIX it leaves the descendant running. The
+shared helper instead writes stdout/stderr to temporary files (no pipes to
+wait on) and runs the tool in its own session/process group, terminating the
+whole tree on timeout (`os.killpg` on POSIX, `taskkill /T /F` on Windows).
+The helper resolves the executable with `shutil.which()` first, so the tool
+that `can_handle()` found is the one launched (notably Windows `PATHEXT`
+launchers such as `condabin\conda.bat`).
+The `Cleaner` removals use `subprocess.run` with no timeout — see §22: a
 destructive `conda env remove` on a large env must be allowed to finish.
 
 ______________________________________________________________________
@@ -552,8 +563,12 @@ ______________________________________________________________________
   construct directly — they are pure dataclasses.
 - **Filesystem fixtures**: `tmp_path`-based helpers named `_make_venv()`,
   `_make_pycache()`, etc. at the top of the test module.
-- Subprocess is always mocked (`patch("subprocess.run")`); tests never spawn a
-  real process. When a detector uses `check=True`, its failure test drives
+- Subprocess is mocked (`patch("subprocess.run")` for `Cleaner`, or
+  `patch("killpy.subprocess_utils.run_with_timeout")` for bounded probes);
+  tests never spawn a real process, with one explicit exception:
+  `tests/unit/test_subprocess_utils.py` spawns real Python child/grandchild
+  processes to verify the timeout bound that a mock cannot exercise. When a
+  detector uses `check=True`, its failure test drives
   `side_effect=subprocess.CalledProcessError(...)`; a `check=False` caller's
   failure test sets `return_value=MagicMock(returncode=1, ...)`.
 

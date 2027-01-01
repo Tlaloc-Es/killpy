@@ -8,6 +8,7 @@ import subprocess
 from datetime import UTC, datetime
 from pathlib import Path
 
+from killpy import subprocess_utils
 from killpy.models import GitInfo
 
 logger = logging.getLogger(__name__)
@@ -55,11 +56,9 @@ class GitAnalyzer:
     def get_last_commit(repo_root: Path) -> datetime | None:
         """Return the UTC timestamp of the most recent commit, or ``None``."""
         try:
-            result = subprocess.run(
+            result = subprocess_utils.run_with_timeout(
                 ["git", "-C", str(repo_root), "log", "-1", "--format=%ct"],
                 check=False,
-                capture_output=True,
-                text=True,
                 timeout=10,
             )
         except (FileNotFoundError, subprocess.TimeoutExpired, OSError) as exc:

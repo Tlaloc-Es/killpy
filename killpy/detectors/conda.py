@@ -7,6 +7,7 @@ import subprocess
 from datetime import UTC, datetime
 from pathlib import Path
 
+from killpy import subprocess_utils
 from killpy.detectors.base import AbstractDetector
 from killpy.files import get_total_size
 from killpy.models import Environment
@@ -61,10 +62,8 @@ class CondaDetector(AbstractDetector):
 
     def detect(self, path: Path) -> list[Environment]:  # noqa: ARG002
         try:
-            result = subprocess.run(
+            result = subprocess_utils.run_with_timeout(
                 ["conda", "env", "list"],
-                capture_output=True,
-                text=True,
                 check=True,
                 timeout=_CONDA_LIST_TIMEOUT_SECONDS,
             )
