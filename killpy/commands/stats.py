@@ -28,8 +28,7 @@ from killpy.scanner import Scanner
     type=SIZE,
     default=None,
     help=(
-        "Only include environments at least this large "
-        "(for example, 500MB or 1.5GiB)."
+        "Only include environments at least this large (for example, 500MB or 1.5GiB)."
     ),
 )
 @click.option(
