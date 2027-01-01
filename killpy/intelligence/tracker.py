@@ -7,7 +7,7 @@ import logging
 import os
 import tempfile
 from collections.abc import Iterable
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 from killpy.models import Environment, ScanRecord, ScoredEnvironment
@@ -55,7 +55,7 @@ class UsageTracker:
         envs = list(environments)
         self.record_scan(
             ScanRecord(
-                timestamp=datetime.now(tz=timezone.utc),
+                timestamp=datetime.now(tz=UTC),
                 total_space_found=sum(e.size_bytes for e in envs),
                 total_space_deleted=deleted_bytes,
                 environments_count=len(envs),

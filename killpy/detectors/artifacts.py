@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import logging
 import os
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 from killpy.detectors.base import (
@@ -63,7 +63,7 @@ class ArtifactsDetector(AbstractDetector):
                         size = get_total_size(artifact_path)
                         mtime = datetime.fromtimestamp(
                             stat.st_mtime,
-                            tz=timezone.utc,
+                            tz=UTC,
                         )
                         envs.append(
                             Environment(

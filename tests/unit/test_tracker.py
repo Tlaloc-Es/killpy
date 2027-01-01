@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import json
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 from killpy.intelligence.tracker import UsageTracker
@@ -22,7 +22,7 @@ def _record(
     scan_path: str = "/tmp",
 ) -> ScanRecord:
     return ScanRecord(
-        timestamp=timestamp or datetime(2024, 6, 1, tzinfo=timezone.utc),
+        timestamp=timestamp or datetime(2024, 6, 1, tzinfo=UTC),
         total_space_found=space_found,
         total_space_deleted=space_deleted,
         environments_count=count,

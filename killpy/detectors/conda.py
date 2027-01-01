@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import logging
 import subprocess
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 from killpy.detectors.base import AbstractDetector
@@ -103,7 +103,7 @@ class CondaDetector(AbstractDetector):
                 size = get_total_size(env_path)
                 mtime = datetime.fromtimestamp(
                     stat.st_mtime,
-                    tz=timezone.utc,
+                    tz=UTC,
                 )
                 envs.append(
                     Environment(

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 from killpy.intelligence.git_analyzer import GitAnalyzer
@@ -134,11 +134,11 @@ class ScoringService:
     @staticmethod
     def _normalize_age(last_modified: datetime) -> tuple[float, int]:
         """Return (age_score, age_days) where age_score is linear [0, 1]."""
-        now = datetime.now(tz=timezone.utc)
+        now = datetime.now(tz=UTC)
         try:
             la = last_modified
             if la.tzinfo is None:
-                la = la.replace(tzinfo=timezone.utc)
+                la = la.replace(tzinfo=UTC)
             age_days = max(0, (now - la).days)
         except Exception:  # noqa: BLE001
             return 0.5, 0

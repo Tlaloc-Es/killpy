@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
@@ -43,7 +43,7 @@ class TestGetLastCommit:
             mock_run.return_value = MagicMock(returncode=0, stdout="1700000000\n")
             result = GitAnalyzer.get_last_commit(tmp_path)
         assert isinstance(result, datetime)
-        assert result.tzinfo == timezone.utc
+        assert result.tzinfo == UTC
         assert result.year == 2023
 
     def test_returns_none_on_non_zero_exit(self, tmp_path: Path) -> None:
@@ -70,12 +70,12 @@ class TestGetLastCommit:
 
 class TestIsActiveRepo:
     def test_active_when_recent_commit(self, tmp_path: Path) -> None:
-        recent = datetime.now(tz=timezone.utc)
+        recent = datetime.now(tz=UTC)
         with patch.object(GitAnalyzer, "get_last_commit", return_value=recent):
             assert GitAnalyzer.is_active_repo(tmp_path, threshold_days=60) is True
 
     def test_inactive_when_old_commit(self, tmp_path: Path) -> None:
-        old = datetime(2000, 1, 1, tzinfo=timezone.utc)
+        old = datetime(2000, 1, 1, tzinfo=UTC)
         with patch.object(GitAnalyzer, "get_last_commit", return_value=old):
             assert GitAnalyzer.is_active_repo(tmp_path, threshold_days=60) is False
 
@@ -93,7 +93,7 @@ class TestAnalyze:
 
     def test_returns_git_info_for_active_repo(self, tmp_path: Path) -> None:
         (tmp_path / ".git").mkdir()
-        recent = datetime.now(tz=timezone.utc)
+        recent = datetime.now(tz=UTC)
         with (
             patch("shutil.which", return_value="/usr/bin/git"),
             patch.object(GitAnalyzer, "get_last_commit", return_value=recent),
@@ -105,7 +105,7 @@ class TestAnalyze:
 
     def test_returns_git_info_for_inactive_repo(self, tmp_path: Path) -> None:
         (tmp_path / ".git").mkdir()
-        old = datetime(2000, 1, 1, tzinfo=timezone.utc)
+        old = datetime(2000, 1, 1, tzinfo=UTC)
         with (
             patch("shutil.which", return_value="/usr/bin/git"),
             patch.object(GitAnalyzer, "get_last_commit", return_value=old),

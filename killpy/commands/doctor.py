@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import json
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 import click
@@ -205,11 +205,11 @@ def _output_rich(
         table.add_column("Score", justify="right", min_width=7)
         table.add_column("Category", min_width=8)
 
-        now = datetime.now(tz=timezone.utc)
+        now = datetime.now(tz=UTC)
         for se in top:
             la = se.env.last_modified
             if la.tzinfo is None:
-                la = la.replace(tzinfo=timezone.utc)
+                la = la.replace(tzinfo=UTC)
             age_days = (now - la).days
             cat = top_suggestion_map.get(se.env.path)
             category_str = cat.category if cat else "—"
@@ -274,11 +274,11 @@ def _print_category_table(
     table.add_column("Score", justify="right", min_width=7)
     table.add_column("Reason", min_width=20)
 
-    now = datetime.now(tz=timezone.utc)
+    now = datetime.now(tz=UTC)
     for se in scored_envs:
         la = se.env.last_modified
         if la.tzinfo is None:
-            la = la.replace(tzinfo=timezone.utc)
+            la = la.replace(tzinfo=UTC)
         age_days = (now - la).days
         suggestion = suggestion_by_path.get(se.env.path)
         reason = "; ".join(suggestion.reasons) if suggestion else ""

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import logging
 import os
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 from killpy.detectors.base import VCS_PRUNE_DIRS, AbstractDetector
@@ -101,7 +101,7 @@ class VenvDetector(AbstractDetector):
 def _make_env(dir_path: Path, tag: str) -> Environment:
     stat = dir_path.stat()
     size = get_total_size(dir_path)
-    mtime = datetime.fromtimestamp(stat.st_mtime, tz=timezone.utc)
+    mtime = datetime.fromtimestamp(stat.st_mtime, tz=UTC)
     return Environment(
         path=dir_path,
         name=str(dir_path),

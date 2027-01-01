@@ -20,7 +20,7 @@ from __future__ import annotations
 
 import logging
 import os
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 from killpy.detectors.base import VCS_PRUNE_DIRS
@@ -73,7 +73,7 @@ def _make_env(path: Path, env_type: str) -> Environment | None:
             path=path,
             name=str(path),
             type=env_type,
-            last_modified=datetime.fromtimestamp(stat.st_mtime, tz=timezone.utc),
+            last_modified=datetime.fromtimestamp(stat.st_mtime, tz=UTC),
             size_bytes=get_total_size(path),
         )
     except (FileNotFoundError, OSError) as exc:

@@ -6,7 +6,7 @@ scan — and delete — actual environments on the developer machine.
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
@@ -22,7 +22,7 @@ def _make_env(path: str, size: int, critical: bool = False) -> Environment:
         path=Path(path),
         name=path,
         type=".venv",
-        last_modified=datetime(2024, 1, 1, tzinfo=timezone.utc),
+        last_modified=datetime(2024, 1, 1, tzinfo=UTC),
         size_bytes=size,
         is_system_critical=critical,
     )

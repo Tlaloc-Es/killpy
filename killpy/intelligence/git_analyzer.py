@@ -5,7 +5,7 @@ from __future__ import annotations
 import logging
 import shutil
 import subprocess
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 from killpy.models import GitInfo
@@ -71,7 +71,7 @@ class GitAnalyzer:
             return None
 
         try:
-            return datetime.fromtimestamp(int(raw), tz=timezone.utc)
+            return datetime.fromtimestamp(int(raw), tz=UTC)
         except (ValueError, OSError) as exc:
             logger.debug("Could not parse git timestamp %r: %s", raw, exc)
             return None
@@ -81,7 +81,7 @@ class GitAnalyzer:
         """Return ``True`` when *commit* is within *threshold_days* of now."""
         if commit is None:
             return False
-        age_days = (datetime.now(tz=timezone.utc) - commit).days
+        age_days = (datetime.now(tz=UTC) - commit).days
         return age_days < threshold_days
 
     @staticmethod

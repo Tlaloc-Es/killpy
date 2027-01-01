@@ -7,7 +7,7 @@ import logging
 import os
 import platform
 import subprocess
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 from killpy.detectors.base import AbstractDetector
@@ -131,7 +131,7 @@ class PipxDetector(AbstractDetector):
                 size = get_total_size(candidate)
                 mtime = datetime.fromtimestamp(
                     stat.st_mtime,
-                    tz=timezone.utc,
+                    tz=UTC,
                 )
                 envs.append(
                     Environment(

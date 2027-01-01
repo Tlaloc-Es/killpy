@@ -6,7 +6,7 @@ the tests never touch the real filesystem or spawn subprocesses.
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
@@ -32,7 +32,7 @@ def _env(
         path=path or Path("/fake/env"),
         name=name,
         type=env_type,
-        last_modified=datetime(2024, 6, 1, tzinfo=timezone.utc),
+        last_modified=datetime(2024, 6, 1, tzinfo=UTC),
         size_bytes=size,
         managed_by=managed_by,
         is_system_critical=critical,

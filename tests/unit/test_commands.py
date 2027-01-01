@@ -7,7 +7,7 @@ stubs ``Scanner`` / ``Cleaner`` to avoid real filesystem scans.
 from __future__ import annotations
 
 import json
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from importlib.metadata import PackageNotFoundError
 from pathlib import Path
 from types import SimpleNamespace
@@ -40,7 +40,7 @@ def _env(
         path=path or Path("/fake/myenv"),
         name=name,
         type=env_type,
-        last_modified=datetime(2024, 3, 15, tzinfo=timezone.utc),
+        last_modified=datetime(2024, 3, 15, tzinfo=UTC),
         size_bytes=size,
         managed_by=managed_by,
         is_system_critical=critical,

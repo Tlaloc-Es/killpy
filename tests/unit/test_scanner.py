@@ -7,7 +7,7 @@ filesystem access is required.
 from __future__ import annotations
 
 import asyncio
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
@@ -25,7 +25,7 @@ def _make_env(path: Path, env_type: str = "venv", size: int = 1024) -> Environme
         path=path,
         name=path.name,
         type=env_type,
-        last_modified=datetime(2024, 1, 1, tzinfo=timezone.utc),
+        last_modified=datetime(2024, 1, 1, tzinfo=UTC),
         size_bytes=size,
     )
 

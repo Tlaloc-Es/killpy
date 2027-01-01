@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Literal
 
 from killpy.models import ScoredEnvironment, Suggestion
@@ -63,8 +63,8 @@ class SuggestionEngine:
         """Return age in days based on env.last_modified."""
         la = scored.env.last_modified
         if la.tzinfo is None:
-            la = la.replace(tzinfo=timezone.utc)
-        return max(0, (datetime.now(tz=timezone.utc) - la).days)
+            la = la.replace(tzinfo=UTC)
+        return max(0, (datetime.now(tz=UTC) - la).days)
 
     @staticmethod
     def _determine_category(

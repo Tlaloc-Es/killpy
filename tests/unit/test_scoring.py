@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 from killpy.intelligence.scoring import ScoringService, ScoringWeights, score_all
@@ -23,7 +23,7 @@ def _env(
         path=path or Path("/fake/test-env"),
         name=name,
         type="venv",
-        last_modified=last_modified or datetime(2023, 1, 1, tzinfo=timezone.utc),
+        last_modified=last_modified or datetime(2023, 1, 1, tzinfo=UTC),
         size_bytes=size,
         managed_by=None,
     )
@@ -64,19 +64,19 @@ class TestNormalizeSize:
 
 class TestNormalizeAge:
     def test_just_modified_gives_zero(self) -> None:
-        lm = datetime.now(tz=timezone.utc)
+        lm = datetime.now(tz=UTC)
         score, days = ScoringService._normalize_age(lm)
         assert score < 0.01
         assert days == 0
 
     def test_365_days_gives_one(self) -> None:
-        lm = datetime.now(tz=timezone.utc) - timedelta(days=365)
+        lm = datetime.now(tz=UTC) - timedelta(days=365)
         score, days = ScoringService._normalize_age(lm)
         assert abs(score - 1.0) < 0.01
         assert days == 365
 
     def test_beyond_365_caps_at_one(self) -> None:
-        lm = datetime.now(tz=timezone.utc) - timedelta(days=800)
+        lm = datetime.now(tz=UTC) - timedelta(days=800)
         score, _ = ScoringService._normalize_age(lm)
         assert score == 1.0
 
@@ -186,7 +186,7 @@ class TestScoreAll:
         tiny_new = _env(
             path=tmp_path / "b",
             size=1024,
-            last_modified=datetime.now(tz=timezone.utc),
+            last_modified=datetime.now(tz=UTC),
         )
         (tmp_path / "a").mkdir()
         (tmp_path / "b").mkdir()

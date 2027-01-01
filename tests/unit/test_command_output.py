@@ -15,7 +15,7 @@ Scanner / score_all are stubbed so no real filesystem scan happens; the real
 from __future__ import annotations
 
 import json
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
@@ -41,7 +41,7 @@ def _env(
     env_type: str = "venv",
 ) -> Environment:
     """Build an Environment whose last-access age is ``age_days`` days ago."""
-    la = datetime.now(tz=timezone.utc) - timedelta(days=age_days)
+    la = datetime.now(tz=UTC) - timedelta(days=age_days)
     if naive:
         la = la.replace(tzinfo=None)
     return Environment(

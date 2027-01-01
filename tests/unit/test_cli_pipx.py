@@ -6,7 +6,7 @@ Reuses the headless-app helpers from ``test_cli_multiselect``.
 from __future__ import annotations
 
 import asyncio
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 from textual.widgets import TabbedContent
@@ -21,7 +21,7 @@ def _make_pipx_env(name: str, size: int) -> Environment:
         path=Path(f"/data/pipx/venvs/{name}"),
         name=name,
         type="pipx",
-        last_modified=datetime(2024, 1, 1, tzinfo=timezone.utc),
+        last_modified=datetime(2024, 1, 1, tzinfo=UTC),
         size_bytes=size,
         managed_by="pipx",
     )

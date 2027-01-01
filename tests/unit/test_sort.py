@@ -1,7 +1,7 @@
 """Unit tests for sort_envs helper and killpy list --sort / --reverse flags."""
 
 import json
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
@@ -15,7 +15,7 @@ from killpy.models import Environment
 
 
 def _make_env(name: str, size: int, days_old: int) -> Environment:
-    now = datetime.now(tz=timezone.utc)
+    now = datetime.now(tz=UTC)
     return Environment(
         path=Path(f"/tmp/{name}"),
         name=name,

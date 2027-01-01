@@ -5,7 +5,7 @@ from __future__ import annotations
 import logging
 import os
 import platform
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 from killpy.detectors.base import AbstractDetector
@@ -66,7 +66,7 @@ class HatchDetector(AbstractDetector):
                         size = get_total_size(env_dir)
                         mtime = datetime.fromtimestamp(
                             stat.st_mtime,
-                            tz=timezone.utc,
+                            tz=UTC,
                         )
                         envs.append(
                             Environment(

@@ -9,7 +9,7 @@ injected directly and deletions are captured by a recording stub.
 from __future__ import annotations
 
 import asyncio
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 from killpy.cli import EnvStatus, TableApp
@@ -34,7 +34,7 @@ def _make_env(path: str, size: int, critical: bool = False) -> Environment:
         path=Path(path),
         name=path,
         type=".venv",
-        last_modified=datetime(2024, 1, 1, tzinfo=timezone.utc),
+        last_modified=datetime(2024, 1, 1, tzinfo=UTC),
         size_bytes=size,
         is_system_critical=critical,
     )

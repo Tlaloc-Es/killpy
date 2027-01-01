@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
@@ -28,7 +28,7 @@ def _env(path: Path | None = None, env_type: str = "venv") -> Environment:
         path=path or Path("/fake/myenv"),
         name="myenv",
         type=env_type,
-        last_modified=datetime(2024, 3, 15, tzinfo=timezone.utc),
+        last_modified=datetime(2024, 3, 15, tzinfo=UTC),
         size_bytes=1024,
     )
 

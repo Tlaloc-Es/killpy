@@ -108,7 +108,7 @@ from __future__ import annotations
 
 import logging
 import os
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 from killpy.detectors.base import AbstractDetector
@@ -156,7 +156,7 @@ class FooDetector(AbstractDetector):
                             name=env_dir.name,
                             type="foo",
                             last_modified=datetime.fromtimestamp(
-                                stat.st_mtime, tz=timezone.utc
+                                stat.st_mtime, tz=UTC
                             ),
                             size_bytes=get_total_size(env_dir),
                             managed_by="foo",  # Cleaner must run `foo env remove`

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import logging
 import os
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 from killpy.detectors.base import VCS_PRUNE_DIRS, AbstractDetector
@@ -36,7 +36,7 @@ class ToxDetector(AbstractDetector):
                         size = get_total_size(tox_path)
                         mtime = datetime.fromtimestamp(
                             stat.st_mtime,
-                            tz=timezone.utc,
+                            tz=UTC,
                         )
                         envs.append(
                             Environment(

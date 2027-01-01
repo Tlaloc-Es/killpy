@@ -14,7 +14,7 @@ from __future__ import annotations
 import logging
 import os
 import platform
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 from killpy.detectors.base import (
@@ -147,7 +147,7 @@ class CacheDetector(AbstractDetector):
 def _make_cache_env(cache_path: Path, tag: str) -> Environment:
     stat = cache_path.stat()
     size = get_total_size(cache_path)
-    mtime = datetime.fromtimestamp(stat.st_mtime, tz=timezone.utc)
+    mtime = datetime.fromtimestamp(stat.st_mtime, tz=UTC)
     return Environment(
         path=cache_path,
         name=str(cache_path),

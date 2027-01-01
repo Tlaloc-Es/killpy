@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import re
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
 import click
@@ -116,7 +116,7 @@ def filter_envs(
     min_size:
         If provided, only environments at least this many bytes large are kept.
     """
-    now = datetime.now(tz=timezone.utc)
+    now = datetime.now(tz=UTC)
     result = envs
 
     if types:

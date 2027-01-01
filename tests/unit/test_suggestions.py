@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 from killpy.intelligence.suggestions import (
@@ -28,7 +28,7 @@ def _env(
         path=path or Path("/fake/env"),
         name="env",
         type="venv",
-        last_modified=datetime.now(tz=timezone.utc) - timedelta(days=days_old),
+        last_modified=datetime.now(tz=UTC) - timedelta(days=days_old),
         size_bytes=size,
         managed_by=None,
     )

@@ -6,7 +6,7 @@ import logging
 import os
 import platform
 import subprocess
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 from killpy.detectors.base import AbstractDetector
@@ -139,7 +139,7 @@ class UvDetector(AbstractDetector):
                 try:
                     stat = env_dir.stat()
                     size = get_total_size(env_dir)
-                    mtime = datetime.fromtimestamp(stat.st_mtime, tz=timezone.utc)
+                    mtime = datetime.fromtimestamp(stat.st_mtime, tz=UTC)
                     envs.append(
                         Environment(
                             path=env_dir,
