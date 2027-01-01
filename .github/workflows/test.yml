@@ -12,7 +12,15 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
-    name: "Tests & Coverage"
+    name: "Tests (Python ${{ matrix.python-version }})"
+    strategy:
+      fail-fast: false
+      matrix:
+        # Keep in sync with the classifiers in pyproject.toml.
+        python-version: ["3.11", "3.12", "3.13", "3.14"]
+    env:
+      # Takes precedence over .python-version for `uv sync` / `uv run`.
+      UV_PYTHON: ${{ matrix.python-version }}
     steps:
       - uses: actions/checkout@v4
 
@@ -20,7 +28,7 @@ jobs:
         uses: astral-sh/setup-uv@v7
 
       - name: Set up Python
-        run: uv python install 3.12
+        run: uv python install ${{ matrix.python-version }}
 
       - name: Install dependencies
         run: uv sync --all-groups
@@ -29,6 +37,8 @@ jobs:
         run: uv run pytest --cov --cov-branch --cov-report=xml
 
       - name: Upload coverage to Codecov
+        # One report is enough; 3.12 is the version pinned in .python-version.
+        if: matrix.python-version == '3.12'
         uses: codecov/codecov-action@v5
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
