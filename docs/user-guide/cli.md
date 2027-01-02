@@ -1,6 +1,6 @@
 ---
 title: CLI reference — every killpy command and flag
-description: Every killpy subcommand in one place — list, find, delete, stats, clean, and doctor — with usage examples, flags, and JSON output options.
+description: Every killpy subcommand in one place — list, info, find, delete, stats, clean, and doctor — with usage examples, flags, and JSON output options.
 ---
 
 # CLI reference
@@ -127,6 +127,46 @@ killpy find "numpy>=2" --json
 ```
 
 The command reads `*.dist-info/METADATA` files from each environment's `site-packages` directory — no interpreter invocation is needed.
+
+## `killpy info` — inspect a single environment
+
+Inspect a single Python environment directory to see its Python version, size,
+modification date, and installed packages with versions.
+
+```bash
+killpy info .venv                         # human-readable summary and package table
+killpy info /path/to/env --json           # machine-readable JSON object
+```
+
+Example output:
+
+```
+──────────── Environment Info ────────────
+  Path:          .venv
+  Python:        3.12.7
+  Size:          51.88 MB
+  Last modified: 02/04/2026
+  Packages:      2
+
+ Installed packages (2)
+┌──────────┬─────────┐
+│ Package  │ Version │
+├──────────┼─────────┤
+│ click    │ 8.1.8   │
+│ requests │ 2.32.3  │
+└──────────┴─────────┘
+```
+
+Python version detection avoids spawning subprocesses whenever possible, checking
+in order:
+
+1. `pyvenv.cfg` (`version` / `version_info`)
+2. `conda-meta/python-*.json`
+3. The environment's Python binary (`--version`, under a 5 s timeout)
+4. `lib/pythonX.Y` / `lib64/pythonX.Y` directory names
+
+Installed packages are read directly from `*.dist-info/METADATA` files across
+the environment's `site-packages` directories.
 
 ## `killpy delete` — remove environments
 

@@ -12,76 +12,17 @@ from rich.console import Console
 from rich.table import Table
 
 from killpy.commands._utils import ENV_TYPE, SIZE, filter_envs
+from killpy.env_info import (
+    _normalise_name,
+    _read_metadata_field,  # noqa: F401
+    _site_packages,  # noqa: F401
+    installed_packages,
+)
 from killpy.scanner import Scanner
 
 # ---------------------------------------------------------------------------
-# Helpers: read installed-package metadata from a venv directory
+# Helpers: version matching against installed packages
 # ---------------------------------------------------------------------------
-
-
-def _site_packages(env_path: Path) -> list[Path]:
-    """Return all site-packages directories found inside *env_path*.
-
-    Supports the Unix layout (``lib/python3.x/site-packages``) and the
-    Windows layout (``Lib/site-packages``).
-    """
-    result: list[Path] = []
-
-    # Unix: lib/python<ver>/site-packages
-    lib = env_path / "lib"
-    if lib.is_dir():
-        for child in lib.iterdir():
-            sp = child / "site-packages"
-            if sp.is_dir():
-                result.append(sp)
-
-    # Windows: Lib/site-packages
-    win_sp = env_path / "Lib" / "site-packages"
-    if win_sp.is_dir():
-        result.append(win_sp)
-
-    return result
-
-
-def _read_metadata_field(metadata_path: Path, field: str) -> str | None:
-    """Return the value of a single RFC 822-style *field* from *metadata_path*."""
-    prefix = f"{field}:"
-    try:
-        with metadata_path.open(encoding="utf-8", errors="replace") as fh:
-            for line in fh:
-                if line.startswith(prefix):
-                    return line[len(prefix) :].strip()
-                # RFC 822 headers end at the first blank line.
-                if not line.strip():
-                    break
-    except OSError:
-        pass
-    return None
-
-
-def _normalise_name(name: str) -> str:
-    """Normalise a distribution name to a lowercase, underscore form."""
-    return name.lower().replace("-", "_").replace(".", "_")
-
-
-def installed_packages(env_path: Path) -> dict[str, str]:
-    """Return ``{normalised_name: version}`` for every package installed in *env_path*.
-
-    Reads ``*.dist-info/METADATA`` files from all site-packages directories
-    found under the environment root.  Non-venv paths (e.g. conda envs created
-    with ``--prefix``) are supported as long as they follow the same layout.
-    """
-    packages: dict[str, str] = {}
-    for sp in _site_packages(env_path):
-        for dist_info in sp.glob("*.dist-info"):
-            metadata = dist_info / "METADATA"
-            if not metadata.exists():
-                continue
-            name = _read_metadata_field(metadata, "Name")
-            version = _read_metadata_field(metadata, "Version")
-            if name and version:
-                packages[_normalise_name(name)] = version
-    return packages
 
 
 def package_version_match(

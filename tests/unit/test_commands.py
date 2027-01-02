@@ -511,6 +511,7 @@ class TestHelpOutput:
         assert "stats" in result.output
         assert "clean" in result.output
         assert "doctor" in result.output
+        assert "info" in result.output
 
     def test_list_help(self) -> None:
         runner = CliRunner()
@@ -536,7 +537,16 @@ class TestHelpOutput:
 
     @pytest.mark.parametrize(
         "args",
-        [[], ["clean"], ["list"], ["delete"], ["stats"], ["doctor"], ["find"]],
+        [
+            [],
+            ["clean"],
+            ["list"],
+            ["delete"],
+            ["stats"],
+            ["doctor"],
+            ["find"],
+            ["info"],
+        ],
     )
     def test_short_help_flag_matches_long_one(self, args: list[str]) -> None:
         runner = CliRunner()
