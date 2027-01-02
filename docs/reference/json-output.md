@@ -1,6 +1,6 @@
 ---
 title: JSON output — stable schema for scripting and automation
-description: The JSON array and NDJSON streaming formats emitted by killpy list and find, with example payloads you can pipe straight into jq.
+description: The JSON array, object, and NDJSON streaming formats emitted by killpy list, find, and info, with example payloads you can pipe straight into jq.
 ---
 
 # JSON Output
@@ -77,3 +77,38 @@ Example shape:
 ```
 
 The `matched_version` field contains the version string as read from the package's `METADATA` file.
+
+## `killpy info --json`
+
+```bash
+killpy info .venv --json
+```
+
+Returns a single JSON object describing the environment, its detected Python version, and its installed packages sorted alphabetically by name.
+
+Example shape:
+
+```json
+{
+  "path": ".venv",
+  "absolute_path": "/home/user/project/.venv",
+  "name": ".venv",
+  "python_version": "3.12.7",
+  "last_modified": "2026-04-02T10:00:00+00:00",
+  "size_bytes": 54393984,
+  "size_human": "51.88 MB",
+  "package_count": 2,
+  "packages": [
+    {
+      "name": "click",
+      "version": "8.1.8"
+    },
+    {
+      "name": "requests",
+      "version": "2.32.3"
+    }
+  ]
+}
+```
+
+When the Python version cannot be determined, `python_version` is `null`. When no distributions are found, `package_count` is `0` and `packages` is `[]`.

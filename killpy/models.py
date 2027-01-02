@@ -92,6 +92,71 @@ class Environment:
         }
 
 
+@dataclass(frozen=True)
+class PackageInfo:
+    """A single installed distribution read from ``*.dist-info/METADATA``."""
+
+    name: str
+    version: str
+
+    def to_dict(self) -> dict[str, str]:
+        """Return a JSON-serialisable representation."""
+        return {
+            "name": self.name,
+            "version": self.version,
+        }
+
+
+@dataclass
+class EnvironmentInfo:
+    """Detailed inspection report for a single Python environment directory."""
+
+    path: Path
+    name: str
+    python_version: str | None
+    last_modified: datetime
+    size_bytes: int
+    packages: list[PackageInfo] = field(default_factory=list)
+
+    @property
+    def size_human(self) -> str:
+        """Human-readable size string (GB / MB / KB / bytes)."""
+        return format_size(self.size_bytes)
+
+    @property
+    def last_modified_str(self) -> str:
+        """Formatted date string ``DD/MM/YYYY`` for display."""
+        return self.last_modified.strftime("%d/%m/%Y")
+
+    @property
+    def package_count(self) -> int:
+        """Number of installed distributions discovered in the environment."""
+        return len(self.packages)
+
+    def to_dict(self) -> dict[str, object]:
+        """Return a stable JSON-serialisable representation."""
+        try:
+            abs_path = self.path.resolve()
+        except OSError:
+            abs_path = self.path
+        try:
+            cwd = Path.cwd().resolve()
+            rel_path = abs_path.relative_to(cwd)
+        except (ValueError, OSError):
+            rel_path = abs_path
+        return {
+            "path": str(rel_path),
+            "absolute_path": str(abs_path),
+            "name": self.name,
+            "python_version": self.python_version,
+            "last_modified": self.last_modified.isoformat(),
+            "size_bytes": self.size_bytes,
+            "size_human": self.size_human,
+            "package_count": self.package_count,
+            "packages": [pkg.to_dict() for pkg in self.packages],
+        }
+
+
 # ---------------------------------------------------------------------------
 # Intelligence layer models
 # ---------------------------------------------------------------------------

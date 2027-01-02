@@ -19,8 +19,8 @@ Main capabilities:
 Primary UX:
 
 - Interactive terminal UI (Textual app) for listing and deleting environments
-- Headless subcommands for scripts and CI: `list`, `delete`, `stats`, `doctor`,
-  `find` and `clean` (see "CLI Surface" below)
+- Headless subcommands for scripts and CI: `list`, `info`, `delete`, `stats`,
+  `doctor`, `find` and `clean` (see "CLI Surface" below)
 
 ## Goal
 
@@ -61,8 +61,11 @@ Package layout (`killpy/`):
 - `__main__.py` — CLI entrypoint (`killpy` script); the `cli` click group,
   the `--delete-all` fast path, and subcommand registration
 - `cli.py` — Textual app (`TableApp`) and interactive actions
-- `models.py` — shared dataclasses: `Environment` (core contract), plus
-  `GitInfo`, `ScoredEnvironment`, `Suggestion`, `ScanRecord`
+- `models.py` — shared dataclasses: `Environment` (core contract),
+  `PackageInfo`, `EnvironmentInfo`, plus `GitInfo`, `ScoredEnvironment`,
+  `Suggestion`, `ScanRecord`
+- `env_info.py` — shared environment inspection helpers (Python version
+  detection and `*.dist-info/METADATA` package readers shared by `info` and `find`)
 - `scanner.py` — `Scanner`: orchestrates detectors, deduplicates results
 - `cleaner.py` — `Cleaner`: deletion via `shutil.rmtree`, `conda env remove`,
   `pipx uninstall`, or `uv tool uninstall` (routed by `Environment.managed_by`)
@@ -74,6 +77,7 @@ Package layout (`killpy/`):
 - `commands/stats.py` — `killpy stats` subcommand
 - `commands/doctor.py` — `killpy doctor` subcommand (health report + scoring)
 - `commands/find.py` — `killpy find` subcommand (locate a package across envs)
+- `commands/info.py` — `killpy info` subcommand (inspect one env's Python version and packages)
 - `commands/_utils.py` — shared command helpers (`filter_envs`, `partition_in_use`)
 - `intelligence/` — scoring layer: `git_analyzer.py`, `scoring.py`,
   `suggestions.py`, `tracker.py` (scan-history persistence)
@@ -122,6 +126,7 @@ Subcommands (registered in `__main__.py`):
 - `killpy stats [--path DIR] [--min-size SIZE] [--json] [--history]`
 - `killpy doctor [--path DIR] [--min-size SIZE] [--json] [--all]`
 - `killpy find PACKAGE [--path DIR] [--type TYPE]... [--min-size SIZE] [--json]`
+- `killpy info ENV [--json]`
 
 Every command accepts `-h`/`--help`. See `docs/user-guide/cli.md` for the
 authoritative, detailed reference.
